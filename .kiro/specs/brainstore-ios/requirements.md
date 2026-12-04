@@ -1,8 +1,8 @@
-# BrainStore Android Application — Requirements
+# BrainStore iOS Application — Requirements
 
 ## 1. Executive Summary
 
-BrainStore is a native Android application that serves as the "business brain" for independent hardware stores. It bridges physical store operations with AI-powered decision support through three integrated interfaces: Customer (project consultation), Staff (inventory reporting and voice assistance), and Owner (business intelligence and ordering).
+BrainStore is a native iOS application that serves as the "business brain" for independent hardware stores. It bridges physical store operations with AI-powered decision support through three integrated interfaces: Customer (project consultation), Staff (inventory reporting and voice assistance), and Owner (business intelligence and ordering).
 
 The application solves a critical problem: independent hardware stores operate with scattered information (sales data in registers, supplier details in email, operational knowledge in the owner's memory), and many use older POS systems that cannot integrate with modern software. BrainStore captures this tribal knowledge, connects it to live inventory through QR codes and mobile scanning, and applies Generative AI to support every stakeholder.
 
@@ -70,8 +70,8 @@ This scenario demonstrates how the three interfaces work together:
 - Support two print modes:
   - Single code for immediate printing
   - Sheet of codes for batch printing
-- Uses ZXing library for QR generation
-- Codes must be scannable by standard QR readers and by the app's ML Kit scanner
+- Uses CoreImage CIQRCodeGenerator for QR generation (native iOS, no third-party library needed)
+- Codes must be scannable by standard QR readers and by the app's AVFoundation scanner
 
 **F4: Owner Dashboard — Low-Stock Alerts**
 - Display list of products flagged as low stock from staff QR scans
@@ -94,7 +94,7 @@ This scenario demonstrates how the three interfaces work together:
 
 **F10: Weather Integration**
 - Fetch 7-day forecast for store location
-- Use public API (Open-Meteo or similar)
+- Use public API (Open-Meteo or similar, no API key required)
 - Weather influences order recommendations:
   - Rain → umbrellas, tarps, waterproofing
   - Snow → salt, shovels, ice melt
@@ -127,8 +127,8 @@ This scenario demonstrates how the three interfaces work together:
 ### 4.3 Staff Interface Features
 
 **F3: Inventory Scanner with Stock Status Reporting**
-- ML Kit barcode scanning for QR codes
-- Camera viewfinder with scan guidance
+- AVFoundation camera session for QR code scanning
+- Camera viewfinder with scan guidance overlay
 - After scanning QR, display product details
 - Staff selects stock condition:
   - **Low stock:** Current count required (number input)
@@ -138,7 +138,7 @@ This scenario demonstrates how the three interfaces work together:
   - **Misplaced:** Item in wrong location
 - Each report time-stamped and attributed to staff member
 - Report writes to Firestore immediately
-- Success confirmation feedback
+- Haptic feedback on successful scan (UIImpactFeedbackGenerator)
 
 **F6: Item Locator**
 - Text search by product name or description
@@ -148,8 +148,8 @@ This scenario demonstrates how the three interfaces work together:
 
 **F8: Staff Voice Assistant** (Iteration 2)
 - Hands-free operation: speak request → spoken response + on-screen display
-- Uses Android SpeechRecognizer for speech-to-text
-- Uses Android Text-to-Speech for responses
+- Uses AVSpeechRecognizer (SFSpeechRecognizer) for speech-to-text
+- Uses AVSpeechSynthesizer for text-to-speech responses
 - Handles three query types:
   1. Item location: "Where are the faucet cartridges?" → "Aisle 7, bin B, three in stock, priced at $12.99"
   2. Price check: "How much are the half-inch washers?"
@@ -157,6 +157,7 @@ This scenario demonstrates how the three interfaces work together:
 - Microphone button for push-to-talk
 - Voice responses must be clear, concise, hands-free friendly
 - Logged as demand signals for owner intelligence
+- Requires NSMicrophoneUsageDescription and NSSpeechRecognitionUsageDescription in Info.plist
 
 **F9: Extended Scanner Statuses** (Iteration 2)
 - Adds overstock, not moving, damaged, misplaced to F3's low-stock reporting
@@ -188,14 +189,14 @@ This scenario demonstrates how the three interfaces work together:
   - Seasonal (winterization, garden setup)
 
 **F14: Digital Store Map** (Iteration 3)
-- Simple grid-based store layout
+- Simple grid-based store layout rendered with SwiftUI Canvas or Shape
 - Highlights location when item is searched
 - For multi-item projects, shows efficient path through store (optimize aisle order)
 - Tap aisle to see list of items in that aisle
 - Owner can configure store layout (number of aisles, special zones)
 
 **F15: Visual Part Identification** (Stretch)
-- User photographs unknown or damaged part
+- User photographs unknown or damaged part using UIImagePickerController or PhotosPicker
 - Gemini multimodal model identifies part type
 - Matches to product in catalog
 - Returns: product name, aisle/bin location, price
@@ -210,10 +211,11 @@ This scenario demonstrates how the three interfaces work together:
 - Voice recognition latency: under 1 second
 
 ### 5.2 Usability
-- Staff interface optimized for one-handed use and gloves
+- Staff interface optimized for one-handed use
+- Large tap targets (minimum 44×44pt per Apple HIG)
 - Voice assistant must work in noisy store environment
 - QR codes must be scannable from 6-12 inches in typical store lighting
-- All text must be readable on 5-6 inch phone screens
+- Support Dynamic Type for accessibility
 
 ### 5.3 Data Integrity
 - Stock reports must never be lost (offline queue if no connection)
@@ -221,14 +223,15 @@ This scenario demonstrates how the three interfaces work together:
 - Conversation logs must preserve privacy (no PII unless explicitly provided)
 
 ### 5.4 Compatibility
-- Target Android API level 26+ (Android 8.0 Oreo and above)
-- Support for devices without Google Play Services (use ML Kit bundled model)
-- Graceful degradation if voice or camera unavailable
+- Minimum iOS 16.0
+- iPhone and iPad support (adaptive layout)
+- Graceful degradation if voice or camera unavailable (simulator-safe)
 
 ### 5.5 Security
 - Firebase security rules: staff can write to stock_reports, owner can read all data, customers can only read products
 - No authentication required for customer interface (public kiosk mode)
-- Staff and owner interfaces require authentication (Firebase Auth)
+- Staff and owner interfaces require authentication (Firebase Auth with Sign in with Apple option)
+- API keys stored in Info.plist or environment config, never hardcoded in source
 
 ## 6. Technical Architecture
 
@@ -236,17 +239,18 @@ This scenario demonstrates how the three interfaces work together:
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Language & UI** | Kotlin + Jetpack Compose | Native Android, declarative UI, modern Android development |
+| **Language & UI** | Swift + SwiftUI | Native iOS, declarative UI, modern Apple development |
+| **App Architecture** | MVVM + Combine / async-await | Reactive data flow, clean separation of concerns |
 | **Database** | Firebase Firestore | Real-time NoSQL, automatic sync, offline support |
 | **File Storage** | Firebase Storage | Product images, part photos for identification |
-| **Generative AI** | Gemini API (Google AI SDK for Android) | Project guidance, order planning, email drafting, summaries |
-| **QR Scanning** | ML Kit Barcode Scanning | On-device QR code reading |
-| **QR Generation** | ZXing Android Embedded | QR code creation for printing |
-| **Voice Input** | Android SpeechRecognizer | Speech-to-text |
-| **Voice Output** | Android TextToSpeech | Text-to-speech |
-| **Networking** | Retrofit + OkHttp | Weather API calls |
-| **Image Loading** | Coil | Async image loading in Compose |
-| **Dependency Injection** | Hilt | Service and repository injection |
+| **Generative AI** | Gemini API (Google AI SDK for Swift) | Project guidance, order planning, email drafting, summaries |
+| **QR Scanning** | AVFoundation (AVCaptureMetadataOutput) | On-device QR code reading, no third-party needed |
+| **QR Generation** | CoreImage (CIQRCodeGenerator) | Native QR code creation for printing |
+| **Voice Input** | Speech framework (SFSpeechRecognizer) | Speech-to-text |
+| **Voice Output** | AVSpeechSynthesizer | Text-to-speech |
+| **Networking** | URLSession + async/await | Weather API calls, no Retrofit equivalent needed |
+| **Image Loading** | SDWebImageSwiftUI or Kingfisher | Async image loading in SwiftUI |
+| **Dependency Injection** | Swift Environment / @EnvironmentObject | Service injection via SwiftUI environment |
 
 ### 6.2 Data Model
 
@@ -308,6 +312,47 @@ suppliers/
     - contact_phone: String (optional)
 ```
 
+**Swift Data Models:**
+
+```swift
+struct Product: Identifiable, Codable {
+    let id: String
+    var name: String
+    var category: String
+    var price: Double
+    var aisle: String
+    var bin: String
+    var stockCount: Int
+    var reorderThreshold: Int
+    var supplierId: String
+    var imageUrl: String?
+}
+
+struct StockReport: Identifiable, Codable {
+    let id: String
+    var productId: String
+    var status: StockStatus
+    var count: Int?
+    var notes: String?
+    var reportedBy: String
+    var timestamp: Date
+}
+
+enum StockStatus: String, Codable, CaseIterable {
+    case low, overstock, notMoving, damaged, misplaced
+}
+
+struct Alert: Identifiable, Codable {
+    let id: String
+    var productId: String
+    var type: AlertType
+    var priority: Priority
+    var state: AlertState
+    var createdAt: Date
+    var resolvedAt: Date?
+}
+```
+
 ### 6.3 AI Prompt Design
 
 **Grounding Strategy:**
@@ -342,26 +387,57 @@ Generate a prioritized order list with quantities and reasoning, then draft a su
 ### 6.4 Project Structure
 
 ```
-app/
-├── data/
-│   ├── model/              (Product, StockReport, Alert, Order, Conversation)
-│   ├── repository/         (ProductRepository, StockReportRepository, etc.)
-│   └── local/              (Offline queue for stock reports)
-├── domain/
-│   ├── usecase/            (ScanQRUseCase, GenerateOrderUseCase, etc.)
-│   └── ai/                 (GeminiService, PromptBuilder)
-├── ui/
-│   ├── customer/           (ProjectGuideScreen, ChatUI)
-│   ├── staff/              (ScannerScreen, VoiceAssistantScreen, ItemLocatorScreen)
-│   ├── owner/              (DashboardScreen, OrderAssistantScreen, AlertsScreen)
-│   ├── common/             (Navigation, theme, shared components)
-│   └── MainScreen.kt       (Interface selector: Customer | Staff | Owner)
-├── util/
-│   ├── QRGenerator.kt
-│   ├── VoiceManager.kt
-│   └── WeatherService.kt
-└── BrainStoreApplication.kt
+BrainStore/
+├── App/
+│   ├── BrainStoreApp.swift          (App entry point, Firebase init)
+│   └── ContentView.swift            (Interface selector: Customer | Staff | Owner)
+├── Core/
+│   ├── Models/                      (Product, StockReport, Alert, Order, Conversation)
+│   ├── Repositories/                (ProductRepository, StockReportRepository, etc.)
+│   ├── Services/
+│   │   ├── GeminiService.swift      (Gemini API calls, prompt building)
+│   │   ├── WeatherService.swift     (Open-Meteo API)
+│   │   ├── QRService.swift          (QR generation with CoreImage)
+│   │   └── VoiceService.swift       (SFSpeechRecognizer + AVSpeechSynthesizer)
+│   └── Utilities/
+│       └── OfflineQueue.swift       (Queue stock reports when offline)
+├── Features/
+│   ├── Customer/
+│   │   ├── ProjectGuideView.swift
+│   │   └── ProjectGuideViewModel.swift
+│   ├── Staff/
+│   │   ├── ScannerView.swift
+│   │   ├── ScannerViewModel.swift
+│   │   ├── ItemLocatorView.swift
+│   │   ├── VoiceAssistantView.swift
+│   │   └── VoiceAssistantViewModel.swift
+│   └── Owner/
+│       ├── DashboardView.swift
+│       ├── DashboardViewModel.swift
+│       ├── AlertsView.swift
+│       ├── OrderAssistantView.swift
+│       └── OrderAssistantViewModel.swift
+├── Shared/
+│   ├── Components/                  (ChatBubble, ProductCard, AlertRow, etc.)
+│   ├── Theme/                       (Colors, Typography, Spacing)
+│   └── Extensions/                  (View+, String+, Date+)
+└── Resources/
+    ├── SeedData.json                (30 sample hardware products)
+    └── Info.plist                   (permissions: camera, microphone, speech)
 ```
+
+### 6.5 Key iOS-Specific Implementation Notes
+
+- **QR Scanning:** Use `AVCaptureSession` with `AVCaptureMetadataOutput` restricted to `.qr` metadata type. Wrap in a `UIViewRepresentable` for SwiftUI.
+- **QR Generation:** `CIFilter(name: "CIQRCodeGenerator")` → scale with `CILanczosScaleTransform` → render to `UIImage` → display/share via `ShareLink`.
+- **Voice:** `SFSpeechRecognizer` requires authorization prompt. Use `AVAudioEngine` tap on `inputNode` for streaming recognition. Synthesize with `AVSpeechSynthesizer` using `AVSpeechUtterance`.
+- **Firebase SDK:** Add via Swift Package Manager (`https://github.com/firebase/firebase-ios-sdk`). Include `FirebaseFirestore`, `FirebaseStorage`, `FirebaseAuth`.
+- **Gemini SDK:** Add `google-ai-generative-ai-swift` via Swift Package Manager or use the Firebase AI Logic SDK (`FirebaseAI`).
+- **Offline support:** Firestore has built-in offline persistence; enable with `Firestore.firestore().settings.isPersistenceEnabled = true`.
+- **Permissions in Info.plist:**
+  - `NSCameraUsageDescription` — QR scanning
+  - `NSMicrophoneUsageDescription` — Voice assistant
+  - `NSSpeechRecognitionUsageDescription` — Speech-to-text
 
 ## 7. Feature Prioritization (Iterations)
 
@@ -398,7 +474,7 @@ app/
 **Deliverable:** Full business intelligence suite, visual store navigation
 
 ### Stretch Goals
-- F15: Visual Part Identification (multimodal Gemini)
+- F15: Visual Part Identification (multimodal Gemini + PhotosPicker)
 - F16: Staff Knowledge Base (tribal knowledge capture)
 
 ## 8. Success Criteria
@@ -426,16 +502,16 @@ app/
 
 ### 9.1 Assumptions
 - Store owner can configure initial product catalog (name, price, aisle, bin)
-- Staff have Android devices (phone or tablet) for scanning
-- Store has Wi-Fi or cellular connectivity (offline queue for temporary outages)
-- Gemini API quota sufficient for demo and testing (rate limits)
-- Weather API has free tier adequate for development
+- Staff have iPhone or iPad for scanning (iOS 16+)
+- Store has Wi-Fi or cellular connectivity (Firestore offline cache for temporary outages)
+- Gemini API quota sufficient for demo and testing
+- Xcode 15+ installed on development Mac
 
 ### 9.2 External Dependencies
-- **Firebase:** Account created, project configured, Firestore and Storage enabled
-- **Gemini API:** API key obtained from Google AI Studio or Firebase AI Logic SDK configured
-- **Weather API:** API key for Open-Meteo or similar service
-- **Android SDK:** API level 26+ (Oreo) for development and testing
+- **Firebase:** Account created, project configured, Firestore and Storage enabled, `GoogleService-Info.plist` downloaded
+- **Gemini API:** API key obtained from Google AI Studio, or Firebase AI Logic SDK configured
+- **Weather API:** Open-Meteo (free, no key required) or similar
+- **Xcode:** Version 15 or later, iOS 16 SDK
 
 ### 9.3 Out of Scope (Explicitly Not Included)
 - Multi-store support (single store only)
@@ -444,9 +520,10 @@ app/
 - E-commerce/online ordering
 - Advanced analytics dashboards
 - Multi-language support (English only for initial version)
-- iOS version
+- Android version
 - Web version
 - Barcode scanning for retail UPC codes (QR codes only)
+- App Store submission (development and demo only)
 
 ## 10. Risks and Mitigations
 
@@ -454,23 +531,26 @@ app/
 |------|--------|-----------|
 | Gemini API rate limits exceeded during demo | High | Implement response caching; use mock responses as fallback |
 | QR codes don't scan reliably in store lighting | High | Test in multiple lighting conditions; provide manual entry fallback |
-| Voice recognition fails in noisy environment | Medium | Show text interface as alternative; use push-to-talk with noise cancellation |
-| Firebase quota exceeded during development | Medium | Use emulator for testing; monitor usage |
+| Voice recognition fails in noisy environment | Medium | Show text interface as alternative; use push-to-talk |
+| Firebase quota exceeded during development | Medium | Use Firebase Emulator for testing; monitor usage |
 | Weather API downtime | Low | Cache last forecast; show "weather unavailable" in order reasoning |
-| Seed data not representative | Medium | Interview store owner or use public hardware store catalogs as reference |
+| Seed data not representative | Medium | Use public hardware store catalogs as reference |
+| AVFoundation camera unavailable in simulator | Medium | Provide mock scan mode for simulator testing |
 
 ## 11. Open Questions
 
-1. **Authentication:** Should customer interface be truly public (no login), or should stores require an access code?
+1. **Authentication:** Should customer interface be truly public (no login), or require a store access code?
 2. **Offline mode depth:** Should the app cache entire product catalog for offline use, or only queue stock reports?
 3. **Multi-supplier handling:** Should order assistant handle multiple suppliers, or assume single supplier for initial version?
 4. **Conversation privacy:** Should customer conversations be anonymized, or can stores opt into full logging?
 5. **Store layout configuration:** Should owner draw the store map, or use a predefined grid?
+6. **GoogleService-Info.plist:** Has Firebase project been created and this file downloaded yet?
 
 ---
 
 ## Document Version
-- **Version:** 1.0
+- **Version:** 2.0
 - **Date:** December 2, 2026
 - **Author:** Kiro AI
 - **Status:** Draft for Review
+- **Change from v1.0:** Platform changed from Android to iOS. Updated full tech stack (Swift/SwiftUI, AVFoundation, CoreImage, SFSpeechRecognizer, AVSpeechSynthesizer, URLSession). Removed Android-specific libraries (Kotlin, Jetpack Compose, ML Kit, ZXing, Retrofit, Hilt, Coil). Added iOS-specific implementation notes, permission requirements, and Swift data model examples.
