@@ -12,6 +12,9 @@ struct StaffTabView: View {
                 ItemLocatorView()
                     .tabItem { Label("Locator", systemImage: "magnifyingglass") }
 
+                StoreMapStaffView()
+                    .tabItem { Label("Map", systemImage: "map.fill") }
+
                 VoiceAssistantView()
                     .tabItem { Label("Voice", systemImage: "mic.fill") }
             }

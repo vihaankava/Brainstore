@@ -3,23 +3,28 @@ import SwiftUI
 struct ProjectGuideView: View {
     @EnvironmentObject var firestoreService: FirestoreService
     @StateObject private var viewModel: ProjectGuideViewModel
-    @FocusState private var isInputFocused: Bool
 
     init() {
-        // ViewModel initialized in body via environmentObject — placeholder
+        let fs = FirestoreService()
         _viewModel = StateObject(wrappedValue: ProjectGuideViewModel(
-            geminiService: GeminiService(firestoreService: FirestoreService()),
-            firestoreService: FirestoreService()
+            geminiService: GeminiService(firestoreService: fs),
+            firestoreService: fs
         ))
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+
                 if viewModel.messages.isEmpty {
                     welcomeView
                 } else {
                     chatListView
+                }
+
+                // Route banner — appears after AI finds items
+                if !viewModel.routeStops.isEmpty {
+                    routeBanner
                 }
 
                 if let error = viewModel.errorMessage {
@@ -38,6 +43,11 @@ struct ProjectGuideView: View {
                     if !viewModel.messages.isEmpty {
                         Button("Clear") { viewModel.clearConversation() }
                     }
+                }
+            }
+            .sheet(isPresented: $viewModel.showingRoute) {
+                ShoppingRouteView(stops: viewModel.routeStops) {
+                    viewModel.showingRoute = false
                 }
             }
         }
@@ -126,6 +136,34 @@ struct ProjectGuideView: View {
         }
     }
 
+    // MARK: - Route Banner
+
+    private var routeBanner: some View {
+        Button {
+            viewModel.showRoute()
+        } label: {
+            HStack(spacing: BrainStoreSpacing.small) {
+                Image(systemName: "map.fill")
+                    .foregroundColor(.white)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Plan Your Route")
+                        .font(.subheadline.bold())
+                        .foregroundColor(.white)
+                    Text("\(viewModel.routeStops.count) stop\(viewModel.routeStops.count == 1 ? "" : "s") • \(viewModel.routeStops.flatMap(\.items).count) items")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.85))
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundColor(.white.opacity(0.8))
+            }
+            .padding(BrainStoreSpacing.medium)
+            .background(BrainStoreColors.accent)
+        }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .animation(.spring(response: 0.4), value: viewModel.routeStops.count)
+    }
+
     // MARK: - Input Bar
 
     private var inputBar: some View {
@@ -133,7 +171,6 @@ struct ProjectGuideView: View {
             TextField("Describe your project...", text: $viewModel.inputText, axis: .vertical)
                 .lineLimit(1...4)
                 .textFieldStyle(.roundedBorder)
-                .focused($isInputFocused)
                 .onSubmit {
                     Task { await viewModel.sendMessage() }
                 }
@@ -144,9 +181,7 @@ struct ProjectGuideView: View {
                 Image(systemName: "arrow.up.circle.fill")
                     .font(.system(size: 32))
                     .foregroundColor(
-                        viewModel.inputText.isEmpty || viewModel.isLoading
-                        ? .gray
-                        : BrainStoreColors.primary
+                        viewModel.inputText.isEmpty || viewModel.isLoading ? .gray : BrainStoreColors.primary
                     )
             }
             .disabled(viewModel.inputText.isEmpty || viewModel.isLoading)
