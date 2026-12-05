@@ -30,6 +30,8 @@ struct StoreMapStaffView: View {
                 }
             }
             .navigationTitle("Store Map")
+            .screenBackground()
+            .roleSwitcher()
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 isLoading = true

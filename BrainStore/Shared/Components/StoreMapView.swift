@@ -119,11 +119,11 @@ struct StoreMapView: View {
                     RoundedRectangle(cornerRadius: 10)
                         .fill(isHighlighted
                               ? LinearGradient(colors: [BrainStoreColors.accent, BrainStoreColors.accent.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                              : LinearGradient(colors: [Color(.systemBackground)], startPoint: .top, endPoint: .bottom))
+                              : LinearGradient(colors: [aisle.color.opacity(0.14)], startPoint: .top, endPoint: .bottom))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
-                        .stroke(isHighlighted ? BrainStoreColors.accent : Color(.systemGray5), lineWidth: isHighlighted ? 2 : 1)
+                        .stroke(isHighlighted ? BrainStoreColors.accent : aisle.color.opacity(0.40), lineWidth: isHighlighted ? 2 : 1)
                 )
                 .shadow(color: isHighlighted ? BrainStoreColors.accent.opacity(0.3) : Color.black.opacity(0.04), radius: isHighlighted ? 6 : 2)
 
@@ -140,6 +140,7 @@ struct StoreMapView: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(aisle.label), \(aisle.category)\(isHighlighted ? ", selected" : "")")
         .scaleEffect(isHighlighted ? 1.04 : 1.0)
         .animation(.spring(response: 0.3), value: isHighlighted)
     }

@@ -35,6 +35,8 @@ struct OrderAssistantView: View {
                 inputBar
             }
             .navigationTitle("Order Assistant")
+            .screenBackground()
+            .roleSwitcher()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

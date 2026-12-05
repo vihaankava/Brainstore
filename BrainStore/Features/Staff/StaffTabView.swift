@@ -18,9 +18,14 @@ struct StaffTabView: View {
                 VoiceAssistantView()
                     .tabItem { Label("Voice", systemImage: "mic.fill") }
             }
-            .accentColor(BrainStoreColors.primary)
+            .tint(AppRole.staff.color)
         } else {
-            LoginView(title: "Staff Login")
+            LoginView(
+                title: "Staff Login",
+                subtitle: "Sign in to scan stock and help customers",
+                icon: AppRole.staff.icon,
+                gradient: AppRole.staff.gradient
+            )
         }
     }
 }

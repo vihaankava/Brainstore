@@ -95,6 +95,8 @@ struct VoiceAssistantView: View {
                 }
             }
             .navigationTitle("Voice Assistant")
+            .screenBackground()
+            .roleSwitcher()
             .task { await viewModel.requestPermissions() }
         }
     }

@@ -22,22 +22,26 @@ struct ProjectGuideView: View {
                     chatListView
                 }
 
-                // Route banner
                 if !viewModel.routeStops.isEmpty {
                     routeBanner
                 }
 
                 if let error = viewModel.errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundColor(BrainStoreColors.error)
-                        .padding(.horizontal)
-                        .padding(.bottom, 4)
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                        Text(error)
+                    }
+                    .font(.caption)
+                    .foregroundColor(BrainStoreColors.error)
+                    .padding(.horizontal)
+                    .padding(.vertical, 6)
                 }
 
                 inputBar
             }
+            .screenBackground()
             .navigationTitle("Project Guide")
+            .roleSwitcher()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -46,8 +50,8 @@ struct ProjectGuideView: View {
                             withAnimation { viewModel.clearConversation() }
                         } label: {
                             Image(systemName: "square.and.pencil")
-                                .foregroundColor(BrainStoreColors.primary)
                         }
+                        .accessibilityLabel("Start a new conversation")
                     }
                 }
             }
@@ -59,73 +63,89 @@ struct ProjectGuideView: View {
         }
     }
 
-    // MARK: - Welcome View
+    // MARK: - Welcome
 
     private var welcomeView: some View {
         ScrollView {
-            VStack(spacing: BrainStoreSpacing.large) {
-                Spacer(minLength: BrainStoreSpacing.xxLarge)
+            VStack(spacing: BrainStoreSpacing.sectionSpacing) {
+                HeroBanner(
+                    title: "What are you working on?",
+                    subtitle: "Describe your repair or project. I'll find the right parts that are in stock, with aisle and bin.",
+                    icon: "wrench.and.screwdriver.fill",
+                    gradient: AppRole.customer.gradient
+                )
 
-                VStack(spacing: BrainStoreSpacing.small) {
-                    Image(systemName: "building.2.fill")
-                        .font(.system(size: 52))
-                        .foregroundColor(BrainStoreColors.primary)
-                    Text(Constants.Store.name)
-                        .font(.title2.bold())
-                        .foregroundColor(BrainStoreColors.primary)
-                    Text("Describe your project and I'll find\nthe right parts in this store.")
-                        .font(.subheadline)
-                        .foregroundColor(BrainStoreColors.textSecondary)
-                        .multilineTextAlignment(.center)
-                }
-
-                VStack(alignment: .leading, spacing: BrainStoreSpacing.small) {
+                VStack(alignment: .leading, spacing: BrainStoreSpacing.small + 2) {
                     Text("Popular projects")
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundColor(BrainStoreColors.textSecondary)
-                        .padding(.horizontal)
+                        .accessibilityAddTraits(.isHeader)
 
-                    suggestionChip("My bathroom faucet is leaking from the handle", icon: "drop.fill")
-                    suggestionChip("I need to replace a light switch", icon: "bolt.fill")
-                    suggestionChip("How do I patch a hole in drywall?", icon: "hammer.fill")
-                    suggestionChip("I need to winterize my outdoor pipes", icon: "snowflake")
+                    suggestionChip("My bathroom faucet is leaking from the handle", icon: "drop.fill", color: BrainStoreColors.categoryColor(.plumbing))
+                    suggestionChip("I need to replace a light switch", icon: "bolt.fill", color: BrainStoreColors.categoryColor(.electrical))
+                    suggestionChip("How do I patch a hole in drywall?", icon: "hammer.fill", color: BrainStoreColors.categoryColor(.tools))
+                    suggestionChip("I need to winterize my outdoor pipes", icon: "snowflake", color: BrainStoreColors.categoryColor(.seasonal))
                 }
-                .padding(.horizontal)
 
-                Spacer(minLength: BrainStoreSpacing.large)
+                howItWorks
             }
-            .padding(.bottom, BrainStoreSpacing.xxLarge)
+            .padding(BrainStoreSpacing.medium)
         }
     }
 
-    private func suggestionChip(_ text: String, icon: String) -> some View {
+    private func suggestionChip(_ text: String, icon: String, color: Color) -> some View {
         Button {
             viewModel.inputText = text
             Task { await viewModel.sendMessage() }
         } label: {
-            HStack(spacing: BrainStoreSpacing.small) {
-                Image(systemName: icon)
-                    .font(.caption)
-                    .foregroundColor(BrainStoreColors.primary)
-                    .frame(width: 20)
+            HStack(spacing: 12) {
+                IconBadge(systemName: icon, color: color, size: 40)
                 Text(text)
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.medium))
                     .foregroundColor(BrainStoreColors.textPrimary)
                     .multilineTextAlignment(.leading)
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Image(systemName: "arrow.up.right")
+                    .font(.caption.weight(.bold))
                     .foregroundColor(BrainStoreColors.textSecondary)
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, BrainStoreSpacing.medium)
-            .padding(.vertical, BrainStoreSpacing.small + 2)
-            .background(BrainStoreColors.secondaryBackground)
-            .cornerRadius(BrainStoreSpacing.cornerRadius)
+            .brandCard(padding: 12)
+            .frame(minHeight: BrainStoreSpacing.minTapTarget)
         }
         .buttonStyle(.plain)
     }
 
-    // MARK: - Chat List
+    private var howItWorks: some View {
+        VStack(alignment: .leading, spacing: BrainStoreSpacing.medium) {
+            SectionTitle(title: "How it works", icon: "lightbulb.fill", color: BrainStoreColors.amber)
+            stepRow(number: 1, text: "Tell me what is broken or what you want to build.")
+            stepRow(number: 2, text: "Get a parts list from what this store has in stock today.")
+            stepRow(number: 3, text: "Follow the shopping route from aisle to aisle.")
+        }
+        .brandCard()
+    }
+
+    private func stepRow(number: Int, text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text("\(number)")
+                .font(.footnote.weight(.bold))
+                .foregroundColor(.white)
+                .frame(width: 26, height: 26)
+                .background(AppRole.customer.color)
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline)
+                .foregroundColor(BrainStoreColors.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Step \(number). \(text)")
+    }
+
+    // MARK: - Chat
 
     private var chatListView: some View {
         ScrollViewReader { proxy in
@@ -162,7 +182,7 @@ struct ProjectGuideView: View {
         }
     }
 
-    // MARK: - Route Banner
+    // MARK: - Route banner
 
     private var routeBanner: some View {
         Button { viewModel.showRoute() } label: {
@@ -171,28 +191,26 @@ struct ProjectGuideView: View {
                     .font(.title3)
                     .foregroundColor(.white)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Plan Your Shopping Route")
+                    Text("Plan your shopping route")
                         .font(.subheadline.bold())
                         .foregroundColor(.white)
                     Text("\(viewModel.routeStops.count) stop\(viewModel.routeStops.count == 1 ? "" : "s") · \(viewModel.routeStops.flatMap(\.items).count) items")
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.85))
+                        .foregroundColor(.white.opacity(0.9))
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundColor(.white.opacity(0.9))
             }
             .padding(BrainStoreSpacing.medium)
-            .background(
-                LinearGradient(colors: [BrainStoreColors.accent, BrainStoreColors.accent.opacity(0.85)],
-                               startPoint: .leading, endPoint: .trailing)
-            )
+            .frame(minHeight: BrainStoreSpacing.minTapTarget)
+            .background(AppRole.customer.gradient)
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .animation(.spring(response: 0.4), value: viewModel.routeStops.count)
     }
 
-    // MARK: - Input Bar
+    // MARK: - Input bar
 
     private var inputBar: some View {
         HStack(spacing: BrainStoreSpacing.small) {
@@ -200,8 +218,9 @@ struct ProjectGuideView: View {
                 .lineLimit(1...4)
                 .padding(.horizontal, BrainStoreSpacing.medium)
                 .padding(.vertical, BrainStoreSpacing.small + 2)
+                .frame(minHeight: BrainStoreSpacing.minTapTarget)
                 .background(BrainStoreColors.secondaryBackground)
-                .cornerRadius(BrainStoreSpacing.cornerRadiusLarge)
+                .clipShape(RoundedRectangle(cornerRadius: BrainStoreSpacing.cornerRadiusLarge, style: .continuous))
                 .focused($isInputFocused)
                 .onSubmit { Task { await viewModel.sendMessage() } }
 
@@ -209,23 +228,30 @@ struct ProjectGuideView: View {
                 Task { await viewModel.sendMessage() }
             } label: {
                 Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 34))
+                    .font(.system(size: 36))
                     .foregroundColor(
                         viewModel.inputText.isEmpty || viewModel.isLoading
-                        ? Color(.systemGray4)
-                        : BrainStoreColors.primary
+                        ? Color(.systemGray3)
+                        : AppRole.customer.color
                     )
             }
             .disabled(viewModel.inputText.isEmpty || viewModel.isLoading)
+            .accessibilityLabel("Send message")
         }
         .padding(.horizontal, BrainStoreSpacing.medium)
         .padding(.vertical, BrainStoreSpacing.small)
         .background(BrainStoreColors.background)
         .overlay(
             Rectangle()
-                .fill(Color(.systemGray5))
+                .fill(BrainStoreColors.border)
                 .frame(height: 0.5),
             alignment: .top
         )
     }
+}
+
+#Preview {
+    ProjectGuideView()
+        .environmentObject(FirestoreService())
+        .environmentObject(RoleRouter())
 }

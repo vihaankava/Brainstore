@@ -31,6 +31,8 @@ struct ScannerView: View {
                 }
             }
             .navigationTitle("Scanner")
+            .screenBackground()
+            .roleSwitcher()
             .navigationBarTitleDisplayMode(.inline)
         }
         .onChange(of: scannedCode) { code in

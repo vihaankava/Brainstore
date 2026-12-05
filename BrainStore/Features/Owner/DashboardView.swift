@@ -18,6 +18,9 @@ struct DashboardView: View {
             ScrollView {
                 VStack(spacing: BrainStoreSpacing.medium) {
 
+                    // Greeting hero
+                    dashboardHero
+
                     // F13: Business Health Summary
                     BusinessHealthCard(
                         summary: viewModel.healthSummary,
@@ -50,6 +53,8 @@ struct DashboardView: View {
                 .padding(.vertical)
             }
             .navigationTitle("Owner Dashboard")
+            .screenBackground()
+            .roleSwitcher()
             .refreshable { await viewModel.refreshAll() }
             .onAppear {
                 viewModel.startObservingAlerts()
@@ -64,6 +69,31 @@ struct DashboardView: View {
                 viewModel.stopObservingAlerts()
             }
         }
+    }
+
+    // MARK: - Hero
+
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        if hour < 12 { return "Good morning" }
+        if hour < 17 { return "Good afternoon" }
+        return "Good evening"
+    }
+
+    private var heroSubtitle: String {
+        let count = viewModel.openAlertCount
+        if count == 0 { return "Your shelves look healthy. Nothing needs ordering right now." }
+        return "\(count) item\(count == 1 ? " needs" : "s need") your attention today."
+    }
+
+    private var dashboardHero: some View {
+        HeroBanner(
+            title: "\(greeting)!",
+            subtitle: heroSubtitle,
+            icon: "storefront.fill",
+            gradient: AppRole.owner.gradient
+        )
+        .padding(.horizontal)
     }
 
     // MARK: - Summary Header (F13 metrics)

@@ -7,7 +7,8 @@ options:
 
 settings:
   SWIFT_VERSION: 5.9
-  DEVELOPMENT_TEAM: ""
+  DEVELOPMENT_TEAM: H4999TVU9Z
+  CODE_SIGN_STYLE: Automatic
 
 targets:
   BrainStore:
@@ -47,6 +48,8 @@ targets:
       INFOPLIST_FILE: BrainStore/Info.plist
       SWIFT_VERSION: 5.9
       TARGETED_DEVICE_FAMILY: "1,2"
+      DEVELOPMENT_TEAM: H4999TVU9Z
+      CODE_SIGN_STYLE: Automatic
     dependencies:
       - package: Firebase
         product: FirebaseFirestore

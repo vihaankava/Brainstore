@@ -15,9 +15,14 @@ struct OwnerTabView: View {
                 QRGeneratorView()
                     .tabItem { Label("Catalog", systemImage: "list.bullet.rectangle.fill") }
             }
-            .accentColor(BrainStoreColors.primary)
+            .tint(AppRole.owner.color)
         } else {
-            LoginView(title: "Owner Login")
+            LoginView(
+                title: "Owner Login",
+                subtitle: "Sign in to see your store's health",
+                icon: AppRole.owner.icon,
+                gradient: AppRole.owner.gradient
+            )
         }
     }
 }

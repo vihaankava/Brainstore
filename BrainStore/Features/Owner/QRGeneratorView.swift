@@ -8,6 +8,7 @@ struct QRGeneratorView: View {
     @State private var isLoading = false
     @State private var showAddProduct = false
     @State private var showAppDownloadQR = false
+    @State private var allLabelsURL: URL?
     private let qrService = QRService()
 
     var filteredProducts: [Product] {
@@ -27,6 +28,7 @@ struct QRGeneratorView: View {
                 }
             }
             .navigationTitle("Catalog & QR Codes")
+            .roleSwitcher()
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchQuery, prompt: "Search products...")
             .toolbar {
@@ -64,6 +66,7 @@ struct QRGeneratorView: View {
         isLoading = true
         products = (try? await firestoreService.fetchProducts()) ?? []
         products.sort { $0.name < $1.name }
+        allLabelsURL = qrService.generateLabelSheetPDF(for: products)
         isLoading = false
     }
 
@@ -71,6 +74,28 @@ struct QRGeneratorView: View {
 
     private var productListView: some View {
         List {
+            if let url = allLabelsURL {
+                Section {
+                    ShareLink(item: url) {
+                        HStack(spacing: BrainStoreSpacing.medium) {
+                            IconBadge(systemName: "printer.fill", color: AppRole.owner.color, size: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Print all labels")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(BrainStoreColors.textPrimary)
+                                Text("2 × 2 inch labels, 20 per page")
+                                    .font(.caption)
+                                    .foregroundColor(BrainStoreColors.textSecondary)
+                            }
+                            Spacer()
+                            Image(systemName: "square.and.arrow.up")
+                                .foregroundColor(AppRole.owner.color)
+                        }
+                        .frame(minHeight: BrainStoreSpacing.minTapTarget)
+                    }
+                }
+            }
+
             // Group by category
             ForEach(ProductCategory.allCases, id: \.self) { category in
                 let categoryProducts = filteredProducts.filter { $0.category == category }
@@ -84,11 +109,14 @@ struct QRGeneratorView: View {
                         }
                     } header: {
                         Label(category.displayName, systemImage: category.icon)
+                            .foregroundColor(BrainStoreColors.categoryColor(category))
                     }
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .screenBackground()
     }
 
     private func productRow(_ product: Product) -> some View {
@@ -149,6 +177,8 @@ struct ProductQRDetailView: View {
     @State private var isSavingThreshold = false
     @State private var thresholdSaved = false
     @State private var isSuggestingThreshold = false
+    @State private var labelImage: UIImage?
+    @State private var labelURL: URL?
     private let qrService = QRService()
 
     var body: some View {
@@ -168,20 +198,20 @@ struct ProductQRDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
 
-                // QR Label (3×3 inch)
-                if let qrImage = qrService.generateLabelQR(for: product) {
-
+                // QR Label (2x2 inch)
+                if let qrImage = labelImage {
                     VStack(spacing: BrainStoreSpacing.medium) {
                         Image(uiImage: qrImage)
                             .interpolation(.none)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 216, height: 216)
-                            .cornerRadius(BrainStoreSpacing.cornerRadius)
-                            .shadow(color: Color.black.opacity(0.10), radius: 12)
+                            .frame(width: 200, height: 200)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .shadow(color: Color.black.opacity(0.12), radius: 12)
+                            .accessibilityLabel("QR label preview for \(product.name)")
 
-                        Text("3×3 inch label — ready to print")
-                            .font(.caption2)
+                        Text("Prints at exactly 2 × 2 inches")
+                            .font(.caption)
                             .foregroundColor(BrainStoreColors.textSecondary)
 
                         VStack(spacing: 4) {
@@ -193,20 +223,21 @@ struct ProductQRDetailView: View {
                                 .foregroundColor(BrainStoreColors.textSecondary)
                             Text(product.formattedPrice)
                                 .font(.headline)
-                                .foregroundColor(BrainStoreColors.accent)
+                                .foregroundColor(BrainStoreColors.accentDeep)
                         }
 
-                        ShareLink(
-                            item: Image(uiImage: qrImage),
-                            preview: SharePreview("\(product.name) Label", image: Image(uiImage: qrImage))
-                        ) {
-                            Label("Share / Print Label", systemImage: "printer.fill")
-                                .frame(maxWidth: .infinity)
-                                .frame(height: BrainStoreSpacing.minTapTarget)
+                        if let url = labelURL {
+                            ShareLink(item: url) {
+                                Label("Print / Share 2×2 Label", systemImage: "printer.fill")
+                                    .font(.headline)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 50)
+                                    .background(AppRole.owner.gradient)
+                                    .foregroundColor(.white)
+                                    .clipShape(RoundedRectangle(cornerRadius: BrainStoreSpacing.cornerRadius, style: .continuous))
+                            }
+                            .padding(.horizontal)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(BrainStoreColors.primary)
-                        .padding(.horizontal)
                     }
                 }
 
@@ -281,6 +312,8 @@ struct ProductQRDetailView: View {
         }
         .onAppear {
             editedThreshold = "\(product.reorderThreshold)"
+            labelImage = qrService.generateLabelQR(for: product)
+            labelURL = qrService.generateLabelPDF(for: product)
         }
     }
 
