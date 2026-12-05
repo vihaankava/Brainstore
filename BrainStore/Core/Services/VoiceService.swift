@@ -31,7 +31,11 @@ class VoiceService: NSObject, ObservableObject {
             permissionGranted = false
             return false
         }
-        let micStatus = await AVAudioApplication.requestRecordPermission()
+        let micStatus = await withCheckedContinuation { continuation in
+            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                continuation.resume(returning: granted)
+            }
+        }
         permissionGranted = micStatus
         return micStatus
     }
