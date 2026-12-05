@@ -13,7 +13,7 @@ enum Constants {
 
     enum Gemini {
         static let apiKey = Bundle.main.object(forInfoDictionaryKey: "GEMINI_API_KEY") as? String ?? ""
-        static let modelName = "gemini-1.5-flash"
+        static let modelName = "gemini-3.5-flash-lite"
     }
 
     enum Store {
