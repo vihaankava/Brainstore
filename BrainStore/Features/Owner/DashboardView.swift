@@ -93,23 +93,33 @@ struct DashboardView: View {
     }
 
     private func metricCard(value: String, label: String, icon: String, color: Color) -> some View {
-        VStack(spacing: 4) {
-            Image(systemName: icon)
-                .foregroundColor(color)
-                .font(.system(size: 16))
+        VStack(spacing: 6) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(color.opacity(0.12))
+                    .frame(width: 40, height: 40)
+                Image(systemName: icon)
+                    .font(.system(size: 18))
+                    .foregroundColor(color)
+            }
             Text(value)
                 .font(.title2.bold())
                 .foregroundColor(color)
             Text(label)
-                .font(.system(size: 10))
+                .font(.system(size: 10, weight: .medium))
                 .foregroundColor(BrainStoreColors.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, BrainStoreSpacing.medium)
         .padding(.horizontal, BrainStoreSpacing.small)
-        .background(BrainStoreColors.secondaryBackground)
+        .background(BrainStoreColors.cardBackground)
         .cornerRadius(BrainStoreSpacing.cornerRadius)
+        .overlay(
+            RoundedRectangle(cornerRadius: BrainStoreSpacing.cornerRadius)
+                .stroke(color.opacity(0.20), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.04), radius: 6, y: 2)
     }
 
     // MARK: - Low Stock Section

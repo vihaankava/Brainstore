@@ -18,7 +18,7 @@ struct ContentView: View {
                     Label("Owner", systemImage: "chart.bar.fill")
                 }
         }
-        .accentColor(BrainStoreColors.primary)
+        .tint(BrainStoreColors.primary)
     }
 }
 

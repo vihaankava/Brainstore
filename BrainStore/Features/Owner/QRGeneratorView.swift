@@ -168,19 +168,21 @@ struct ProductQRDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
 
-                // QR Code
-                if let productId = product.id,
-                   let qrImage = qrService.generateQRCode(for: productId, size: CGSize(width: 200, height: 200)) {
+                // QR Label (3×3 inch)
+                if let qrImage = qrService.generateLabelQR(for: product) {
 
                     VStack(spacing: BrainStoreSpacing.medium) {
                         Image(uiImage: qrImage)
                             .interpolation(.none)
                             .resizable()
-                            .frame(width: 200, height: 200)
-                            .padding(BrainStoreSpacing.large)
-                            .background(Color.white)
+                            .scaledToFit()
+                            .frame(width: 216, height: 216)
                             .cornerRadius(BrainStoreSpacing.cornerRadius)
-                            .shadow(color: Color.black.opacity(0.08), radius: 12)
+                            .shadow(color: Color.black.opacity(0.10), radius: 12)
+
+                        Text("3×3 inch label — ready to print")
+                            .font(.caption2)
+                            .foregroundColor(BrainStoreColors.textSecondary)
 
                         VStack(spacing: 4) {
                             Text(product.name)
@@ -191,14 +193,14 @@ struct ProductQRDetailView: View {
                                 .foregroundColor(BrainStoreColors.textSecondary)
                             Text(product.formattedPrice)
                                 .font(.headline)
-                                .foregroundColor(BrainStoreColors.primary)
+                                .foregroundColor(BrainStoreColors.accent)
                         }
 
                         ShareLink(
                             item: Image(uiImage: qrImage),
-                            preview: SharePreview("\(product.name) QR Code", image: Image(uiImage: qrImage))
+                            preview: SharePreview("\(product.name) Label", image: Image(uiImage: qrImage))
                         ) {
-                            Label("Share / Print QR Code", systemImage: "square.and.arrow.up")
+                            Label("Share / Print Label", systemImage: "printer.fill")
                                 .frame(maxWidth: .infinity)
                                 .frame(height: BrainStoreSpacing.minTapTarget)
                         }
