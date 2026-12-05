@@ -27,11 +27,19 @@ struct ItemLocatorView: View {
     private var productList: some View {
         List {
             if viewModel.results.isEmpty {
-                ContentUnavailableView(
-                    "No products found",
-                    systemImage: "magnifyingglass",
-                    description: Text("Try a different search term")
-                )
+                VStack(spacing: BrainStoreSpacing.medium) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 48))
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                    Text("No products found")
+                        .font(.headline)
+                    Text("Try a different search term")
+                        .font(.subheadline)
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, BrainStoreSpacing.xLarge)
+                .listRowSeparator(.hidden)
             } else {
                 ForEach(viewModel.results) { product in
                     productRow(product)
@@ -47,9 +55,13 @@ struct ItemLocatorView: View {
                 Text(product.name)
                     .font(.headline)
                     .lineLimit(2)
-                Label(product.locationDescription, systemImage: "mappin.circle")
-                    .font(.subheadline)
-                    .foregroundColor(BrainStoreColors.textSecondary)
+                HStack(spacing: 4) {
+                    Image(systemName: "mappin.circle")
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                    Text(product.locationDescription)
+                        .font(.subheadline)
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                }
             }
 
             Spacer()
