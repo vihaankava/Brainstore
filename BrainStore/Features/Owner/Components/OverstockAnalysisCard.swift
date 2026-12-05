@@ -8,40 +8,37 @@ struct OverstockAnalysisCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BrainStoreSpacing.small) {
-
-            // Header row
             Button {
                 withAnimation(.spring(response: 0.3)) { isExpanded.toggle() }
             } label: {
                 HStack(spacing: BrainStoreSpacing.small) {
                     ZStack {
-                        Circle()
-                            .fill(Color.orange.opacity(0.15))
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color.orange.opacity(0.12))
                             .frame(width: 36, height: 36)
                         Image(systemName: "arrow.up.circle.fill")
                             .foregroundColor(.orange)
                             .font(.system(size: 20))
                     }
-
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Overstock & Dead Stock")
                             .font(.headline)
                             .foregroundColor(BrainStoreColors.textPrimary)
-                        HStack(spacing: BrainStoreSpacing.small) {
-                            Text("\(overstockCount) items")
-                                .font(.caption)
+                        HStack(spacing: 6) {
+                            Text("\(overstockCount) item\(overstockCount == 1 ? "" : "s")")
+                                .font(.caption.weight(.semibold))
                                 .foregroundColor(.orange)
-                            Text("•")
-                                .font(.caption)
-                                .foregroundColor(BrainStoreColors.textSecondary)
-                            Text("$\(String(format: "%.0f", cashTiedUp)) tied up")
-                                .font(.caption)
-                                .foregroundColor(.orange)
+                            if cashTiedUp > 0 {
+                                Text("·")
+                                    .font(.caption)
+                                    .foregroundColor(BrainStoreColors.textSecondary)
+                                Text("$\(String(format: "%.0f", cashTiedUp)) tied up")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundColor(.orange)
+                            }
                         }
                     }
-
                     Spacer()
-
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
                         .foregroundColor(BrainStoreColors.textSecondary)
@@ -49,10 +46,8 @@ struct OverstockAnalysisCard: View {
             }
             .buttonStyle(.plain)
 
-            // Expandable AI analysis
             if isExpanded {
                 Divider()
-
                 Text(analysis)
                     .font(.subheadline)
                     .foregroundColor(BrainStoreColors.textPrimary)
@@ -61,12 +56,13 @@ struct OverstockAnalysisCard: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .padding(BrainStoreSpacing.medium)
-        .background(BrainStoreColors.secondaryBackground)
+        .padding(BrainStoreSpacing.cardPadding)
+        .background(BrainStoreColors.cardBackground)
         .cornerRadius(BrainStoreSpacing.cornerRadius)
+        .shadow(color: Color.black.opacity(0.05), radius: 6, y: 2)
         .overlay(
             RoundedRectangle(cornerRadius: BrainStoreSpacing.cornerRadius)
-                .stroke(Color.orange.opacity(0.3), lineWidth: 1)
+                .stroke(Color.orange.opacity(0.25), lineWidth: 1)
         )
     }
 }

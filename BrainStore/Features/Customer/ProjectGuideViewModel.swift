@@ -128,4 +128,16 @@ class ProjectGuideViewModel: ObservableObject {
         routeStops = []
         showingRoute = false
     }
+
+    func recordFeedback(messageId: String, helpful: Bool) {
+        // Log to Firestore as a lightweight signal
+        Task {
+            let feedback: [String: Any] = [
+                "messageId": messageId,
+                "helpful": helpful,
+                "timestamp": Date()
+            ]
+            try? await firestoreService.logFeedback(feedback)
+        }
+    }
 }

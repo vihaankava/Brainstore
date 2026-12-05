@@ -189,7 +189,21 @@ class DashboardViewModel: ObservableObject {
         isLoadingHealth = false
     }
 
-    // MARK: - Refresh All
+    // MARK: - F6 from notes: Intelligent Threshold Suggestion
+
+    func suggestIntelligentThreshold(for product: Product) async -> Int {
+        do {
+            let reports = try await firestoreService.fetchOverstockReports()
+            let productReports = reports.filter { $0.productId == product.id }
+            return try await geminiService.generateIntelligentThreshold(
+                product: product,
+                recentReports: productReports,
+                forecast: forecast
+            )
+        } catch {
+            return product.reorderThreshold
+        }
+    }
 
     func refreshAll() async {
         overstockLoaded = false

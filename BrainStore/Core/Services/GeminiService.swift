@@ -84,77 +84,162 @@ class GeminiService: ObservableObject {
         products: [Product],
         forecast: WeatherForecast?
     ) async throws -> OrderRecommendation {
-        let alertContext = alerts.compactMap { alert -> String? in
-            guard let count = alert.stockCount, let threshold = alert.reorderThreshold else { return nil }
-            return "- \(alert.productName): \(count) in stock (threshold: \(threshold))"
-        }.joined(separator: "\n")
+        let alertContext = alerts.isEmpty
+            ? "No low-stock alerts currently."
+            : alerts.compactMap { alert -> String? in
+                guard let count = alert.stockCount, let threshold = alert.reorderThreshold else { return nil }
+                return "- \(alert.productName): \(count) in stock (reorder threshold: \(threshold))"
+            }.joined(separator: "\n")
 
-        let weatherContext = forecast?.promptDescription ?? "Weather data unavailable"
+        let weatherContext = forecast?.promptDescription ?? "Weather data not available."
 
         let prompt = """
         You are BrainStore, an ordering assistant for \(Constants.Store.name).
 
         LOW-STOCK ALERTS:
-        \(alertContext.isEmpty ? "No current low-stock alerts." : alertContext)
+        \(alertContext)
 
-        WEATHER FORECAST (next 7 days for \(Constants.Store.location)):
+        WEATHER FORECAST (next 7 days, \(Constants.Store.location)):
         \(weatherContext)
 
-        INSTRUCTIONS:
-        - Generate a prioritized order list with quantities and clear reasoning.
-        - Factor weather into recommendations (rain → tarps/waterproofing, snow → salt/shovels).
-        - Suggest quantities to cover 2–3 weeks of demand.
-        - Draft a professional but friendly supplier email.
-        - Respond in this exact JSON format:
+        YOUR TASK:
+        1. Create a prioritized order list. For each item include the product name, recommended quantity, and a one-sentence reason.
+        2. Consider weather — snow/rain means order related supplies.
+        3. Suggest quantities to cover 2–3 weeks.
+        4. Write a complete supplier email addressed to \(Constants.Store.supplierName).
+
+        RESPOND IN THIS EXACT JSON — no extra text before or after:
         {
           "items": [
-            {"productName": "...", "quantity": 0, "reasoning": "..."}
+            {"productName": "exact name here", "quantity": 20, "reasoning": "reason here"}
           ],
-          "emailDraft": "Full email text here",
-          "summary": "One sentence summary of the order rationale"
+          "emailDraft": "Dear Supplier,\\n\\nPlease process the following order:\\n...\\n\\nThank you,\\n\(Constants.Store.name)",
+          "summary": "One sentence describing the overall order rationale."
         }
         """
 
         let response = try await model.generateContent(prompt)
-        let text = response.text ?? ""
-
-        return parseOrderRecommendation(from: text, alerts: alerts)
+        let rawText = response.text ?? ""
+        return parseOrderJSON(from: rawText, alerts: alerts)
     }
 
-    private func parseOrderRecommendation(from text: String, alerts: [StoreAlert]) -> OrderRecommendation {
-        // Extract JSON from response
-        if let jsonStart = text.range(of: "{"),
-           let jsonEnd = text.range(of: "}", options: .backwards),
-           jsonStart.lowerBound < jsonEnd.upperBound {
-            let jsonString = String(text[jsonStart.lowerBound...jsonEnd.upperBound])
-            if let data = jsonString.data(using: .utf8),
-               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+    private func parseOrderJSON(from text: String, alerts: [StoreAlert]) -> OrderRecommendation {
+        // Strip markdown code fences if present
+        var cleaned = text
+            .replacingOccurrences(of: "```json", with: "")
+            .replacingOccurrences(of: "```", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
 
-                let items = (json["items"] as? [[String: Any]] ?? []).map { item in
-                    OrderItem(
-                        productId: alerts.first(where: { $0.productName == item["productName"] as? String })?.productId ?? "",
-                        productName: item["productName"] as? String ?? "",
-                        quantity: item["quantity"] as? Int ?? 1,
-                        reasoning: item["reasoning"] as? String ?? ""
-                    )
-                }
-                let emailDraft = json["emailDraft"] as? String ?? text
-                let summary = json["summary"] as? String ?? ""
-
-                return OrderRecommendation(items: items, emailDraft: emailDraft, reasoning: summary)
-            }
+        // Find the outermost JSON object
+        if let start = cleaned.firstIndex(of: "{"),
+           let end = cleaned.lastIndex(of: "}") {
+            cleaned = String(cleaned[start...end])
         }
-        // Fallback: return raw text as email draft
+
+        if let data = cleaned.data(using: .utf8),
+           let json = try? JSONDecoder().decode(OrderResponseJSON.self, from: data) {
+
+            let items = json.items.map { item in
+                OrderItem(
+                    productId: alerts.first(where: {
+                        $0.productName.lowercased() == item.productName.lowercased()
+                    })?.productId ?? "",
+                    productName: item.productName,
+                    quantity: item.quantity,
+                    reasoning: item.reasoning
+                )
+            }
+            return OrderRecommendation(
+                items: items,
+                emailDraft: json.emailDraft,
+                reasoning: json.summary
+            )
+        }
+
+        // Fallback — build a plain-text recommendation from the alerts
+        let fallbackItems = alerts.map { alert in
+            OrderItem(
+                productId: alert.productId,
+                productName: alert.productName,
+                quantity: max(10, (alert.reorderThreshold ?? 10) * 2),
+                reasoning: "Low stock alert — \(alert.stockCount ?? 0) remaining"
+            )
+        }
+        let fallbackEmail = """
+        Dear \(Constants.Store.supplierName),
+
+        Please process the following reorder based on our current low-stock alerts:
+
+        \(fallbackItems.map { "- \($0.productName): \($0.quantity) units" }.joined(separator: "\n"))
+
+        Thank you,
+        \(Constants.Store.name)
+        """
         return OrderRecommendation(
-            items: alerts.map { alert in
-                OrderItem(productId: alert.productId, productName: alert.productName, quantity: 10, reasoning: "Low stock alert")
-            },
-            emailDraft: text,
-            reasoning: "See email draft for details."
+            items: fallbackItems,
+            emailDraft: fallbackEmail,
+            reasoning: text.isEmpty ? "Order generated from low-stock alerts." : text
         )
     }
 
-    // MARK: - Demand Intelligence Summary (F12)
+    // MARK: - Intelligent Thresholds (F6 from notes)
+
+    func generateIntelligentThreshold(
+        product: Product,
+        recentReports: [StockReport],
+        forecast: WeatherForecast?
+    ) async throws -> Int {
+        let reportSummary = recentReports.isEmpty
+            ? "No recent stock reports."
+            : recentReports.prefix(10).map { "- \($0.status.displayName) on \($0.timestamp.formatted(date: .abbreviated, time: .omitted))" }.joined(separator: "\n")
+
+        let weatherContext = forecast?.promptDescription ?? "No forecast available."
+
+        let prompt = """
+        You are a retail inventory analyst for a hardware store.
+
+        PRODUCT: \(product.name)
+        CATEGORY: \(product.category.displayName)
+        CURRENT STOCK: \(product.stockCount)
+        CURRENT REORDER THRESHOLD: \(product.reorderThreshold)
+        PRICE: \(product.formattedPrice)
+
+        RECENT STOCK HISTORY:
+        \(reportSummary)
+
+        UPCOMING WEATHER (\(Constants.Store.location)):
+        \(weatherContext)
+
+        Based on the product category, stock history, and upcoming weather, suggest an optimal reorder threshold.
+        Consider: seasonal demand, how often this product goes low, and weather-driven spikes.
+        Respond with ONLY a single integer — the recommended threshold number. No explanation, just the number.
+        """
+
+        let response = try await model.generateContent(prompt)
+        let text = response.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        // Extract just the number
+        let number = text.components(separatedBy: .decimalDigits.inverted).joined()
+        return Int(number) ?? product.reorderThreshold
+    }
+
+    // MARK: - Overstock Discount Suggestion (F5 from notes)
+
+    func generateDiscountSuggestion(product: Product) async throws -> String {
+        let cashTiedUp = product.price * Double(product.stockCount)
+        let prompt = """
+        You are a retail pricing advisor for a hardware store.
+
+        OVERSTOCKED PRODUCT: \(product.name)
+        UNITS ON HAND: \(product.stockCount)
+        RETAIL PRICE: \(product.formattedPrice)
+        CASH TIED UP: $\(String(format: "%.2f", cashTiedUp))
+
+        Suggest ONE specific clearance action. Options: a markdown percentage, a bundle deal with a complementary product, or a prominent display move.
+        Be specific and brief — one or two sentences maximum.
+        """
+        let response = try await model.generateContent(prompt)
+        return response.text ?? "Consider a 20% markdown to move this stock."
+    }
 
     func generateDemandSummary(conversations: [Conversation]) async throws -> String {
         let summaries = conversations.prefix(50).map { c in
@@ -244,6 +329,20 @@ class GeminiService: ObservableObject {
         let response = try await model.generateContent(prompt)
         return response.text ?? "No overstock analysis available."
     }
+}
+
+// MARK: - JSON Parsing Helpers
+
+private struct OrderResponseJSON: Codable {
+    let items: [OrderItemJSON]
+    let emailDraft: String
+    let summary: String
+}
+
+private struct OrderItemJSON: Codable {
+    let productName: String
+    let quantity: Int
+    let reasoning: String
 }
 
 // MARK: - Conversation History Helpers

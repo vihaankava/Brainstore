@@ -13,7 +13,7 @@ struct OwnerTabView: View {
                     .tabItem { Label("Orders", systemImage: "cart.fill") }
 
                 QRGeneratorView()
-                    .tabItem { Label("QR Codes", systemImage: "qrcode") }
+                    .tabItem { Label("Catalog", systemImage: "list.bullet.rectangle.fill") }
             }
             .accentColor(BrainStoreColors.primary)
         } else {

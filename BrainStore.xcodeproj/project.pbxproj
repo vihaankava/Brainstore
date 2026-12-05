@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		079EC1266C8C0ADEEE17DCCF /* AddProductView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC35FA3643B20D1A92827AA0 /* AddProductView.swift */; };
 		0AFB998C1E13FEFB7276F05B /* QRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC4159DF9A06174674C298C /* QRService.swift */; };
 		0F239F2BB6A76208A8479BA0 /* Alert.swift in Sources */ = {isa = PBXBuildFile; fileRef = C70FDC80C7055990EAAAA5B8 /* Alert.swift */; };
 		0F4AF4D4C68AA5EC5C6EA7E6 /* ProjectGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D76F48BA6E63811D70233DB /* ProjectGuideView.swift */; };
@@ -115,6 +116,7 @@
 		DEC4159DF9A06174674C298C /* QRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRService.swift; sourceTree = "<group>"; };
 		E09258B680ADB53F78126E99 /* ItemLocatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemLocatorView.swift; sourceTree = "<group>"; };
 		EABC41CB00B962E73FB9542B /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		EC35FA3643B20D1A92827AA0 /* AddProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddProductView.swift; sourceTree = "<group>"; };
 		EC803EECDCD09F0ED0B413D2 /* ItemLocatorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemLocatorViewModel.swift; sourceTree = "<group>"; };
 		EFA83EFB526D9A19001D705D /* VoiceAssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAssistantView.swift; sourceTree = "<group>"; };
 		F4F5346A28D3B12F37E702A9 /* ScannerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerViewModel.swift; sourceTree = "<group>"; };
@@ -221,6 +223,7 @@
 		5B370621D2629926584D94BC /* Owner */ = {
 			isa = PBXGroup;
 			children = (
+				EC35FA3643B20D1A92827AA0 /* AddProductView.swift */,
 				F6D231796A317A0A3C2AEA4B /* DashboardView.swift */,
 				4158E3331E7653E808F50304 /* DashboardViewModel.swift */,
 				58C8BF48E6E6D8C573B94184 /* OrderAssistantView.swift */,
@@ -421,6 +424,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				079EC1266C8C0ADEEE17DCCF /* AddProductView.swift in Sources */,
 				0F239F2BB6A76208A8479BA0 /* Alert.swift in Sources */,
 				A68BD5558FCEC507D539F2C6 /* AlertRow.swift in Sources */,
 				1355D01B7AD742ED05E5BD49 /* AuthService.swift in Sources */,

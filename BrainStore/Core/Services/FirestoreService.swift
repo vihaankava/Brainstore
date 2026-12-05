@@ -30,6 +30,11 @@ class FirestoreService: ObservableObject {
         try db.collection(Constants.Firestore.products).addDocument(from: product)
     }
 
+    func updateProductThreshold(productId: String, threshold: Int) async throws {
+        try await db.collection(Constants.Firestore.products).document(productId)
+            .updateData(["reorderThreshold": threshold, "updatedAt": Timestamp(date: Date())])
+    }
+
     // MARK: - Stock Reports
 
     func createStockReport(_ report: StockReport) async throws {
@@ -78,6 +83,10 @@ class FirestoreService: ObservableObject {
 
     func logConversation(_ conversation: Conversation) async throws {
         try db.collection(Constants.Firestore.conversations).addDocument(from: conversation)
+    }
+
+    func logFeedback(_ data: [String: Any]) async throws {
+        try await db.collection("feedback").addDocument(data: data)
     }
 
     func fetchRecentConversations(days: Int = 7) async throws -> [Conversation] {

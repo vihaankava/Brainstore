@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct StoreMapView: View {
-    let highlightedAisles: [String]      // aisles to highlight (orange)
-    let routeOrder: [String]             // aisles in visit order (shows step numbers)
-    var onAisleTap: ((String) -> Void)?  // optional tap callback
+    let highlightedAisles: [String]
+    let routeOrder: [String]
+    var onAisleTap: ((String) -> Void)?
 
     private let columns = [
         GridItem(.flexible()),
@@ -14,12 +14,12 @@ struct StoreMapView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Store entrance label
-            entranceLabel
+            // Map header
+            mapHeader
 
-            // Aisle grid
+            // Aisle grid — aisles 12 down to 1 so low numbers are near entrance at bottom
             LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(StoreLayout.aisles) { aisle in
+                ForEach(StoreLayout.aisles.reversed()) { aisle in
                     aisleCell(aisle)
                 }
             }
@@ -27,36 +27,65 @@ struct StoreMapView: View {
             .background(Color(.systemGray6))
             .cornerRadius(BrainStoreSpacing.cornerRadius)
 
-            // Entrance arrow
-            Image(systemName: "arrow.down.circle.fill")
-                .font(.title2)
-                .foregroundColor(BrainStoreColors.primary)
-                .padding(.top, 4)
-
-            Text("Entrance")
-                .font(.caption.weight(.semibold))
-                .foregroundColor(BrainStoreColors.textSecondary)
+            // Entrance at bottom — arrow pointing UP into the store
+            entranceBar
         }
     }
 
-    // MARK: - Entrance
+    // MARK: - Map Header
 
-    private var entranceLabel: some View {
+    private var mapHeader: some View {
         HStack {
-            Image(systemName: "door.left.hand.open")
+            Image(systemName: "map.fill")
                 .foregroundColor(BrainStoreColors.primary)
+                .font(.caption)
             Text("Store Map")
                 .font(.caption.weight(.semibold))
                 .foregroundColor(BrainStoreColors.textSecondary)
             Spacer()
             if !highlightedAisles.isEmpty {
-                Text("\(highlightedAisles.count) aisle\(highlightedAisles.count == 1 ? "" : "s") highlighted")
-                    .font(.caption2)
-                    .foregroundColor(BrainStoreColors.accent)
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(BrainStoreColors.accent)
+                        .frame(width: 7, height: 7)
+                    Text("\(highlightedAisles.count) stop\(highlightedAisles.count == 1 ? "" : "s")")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundColor(BrainStoreColors.accent)
+                }
             }
         }
         .padding(.horizontal, BrainStoreSpacing.medium)
-        .padding(.bottom, 6)
+        .padding(.bottom, 8)
+    }
+
+    // MARK: - Entrance Bar
+
+    private var entranceBar: some View {
+        HStack(spacing: BrainStoreSpacing.small) {
+            Rectangle()
+                .fill(BrainStoreColors.primary.opacity(0.2))
+                .frame(height: 1)
+
+            VStack(spacing: 2) {
+                Image(systemName: "arrow.up.circle.fill")
+                    .font(.title3)
+                    .foregroundColor(BrainStoreColors.primary)
+                Text("ENTRANCE")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(1.5)
+                    .foregroundColor(BrainStoreColors.primary)
+            }
+            .padding(.horizontal, BrainStoreSpacing.medium)
+            .padding(.vertical, BrainStoreSpacing.small)
+            .background(BrainStoreColors.primary.opacity(0.08))
+            .cornerRadius(BrainStoreSpacing.cornerRadiusSmall)
+
+            Rectangle()
+                .fill(BrainStoreColors.primary.opacity(0.2))
+                .frame(height: 1)
+        }
+        .padding(.horizontal, BrainStoreSpacing.medium)
+        .padding(.top, 8)
     }
 
     // MARK: - Aisle Cell
@@ -71,11 +100,11 @@ struct StoreMapView: View {
             ZStack(alignment: .topTrailing) {
                 VStack(spacing: 4) {
                     Image(systemName: aisle.icon)
-                        .font(.system(size: 18))
+                        .font(.system(size: 16))
                         .foregroundColor(isHighlighted ? .white : aisle.color)
 
                     Text(aisle.label)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundColor(isHighlighted ? .white : BrainStoreColors.textPrimary)
                         .lineLimit(1)
 
@@ -85,41 +114,38 @@ struct StoreMapView: View {
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 72)
+                .frame(height: 68)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(isHighlighted ? BrainStoreColors.accent : Color(.systemBackground))
-                        .shadow(color: isHighlighted ? BrainStoreColors.accent.opacity(0.4) : .clear, radius: 4)
+                        .fill(isHighlighted
+                              ? LinearGradient(colors: [BrainStoreColors.accent, BrainStoreColors.accent.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                              : LinearGradient(colors: [Color(.systemBackground)], startPoint: .top, endPoint: .bottom))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
-                        .stroke(isHighlighted ? BrainStoreColors.accent : Color(.systemGray4), lineWidth: isHighlighted ? 2 : 1)
+                        .stroke(isHighlighted ? BrainStoreColors.accent : Color(.systemGray5), lineWidth: isHighlighted ? 2 : 1)
                 )
+                .shadow(color: isHighlighted ? BrainStoreColors.accent.opacity(0.3) : Color.black.opacity(0.04), radius: isHighlighted ? 6 : 2)
 
-                // Step number badge
+                // Step badge
                 if let step = stepIndex {
                     Text("\(step + 1)")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 10, weight: .black))
                         .foregroundColor(.white)
-                        .frame(width: 20, height: 20)
+                        .frame(width: 18, height: 18)
                         .background(BrainStoreColors.primary)
                         .clipShape(Circle())
-                        .offset(x: 4, y: -4)
+                        .offset(x: 5, y: -5)
                 }
             }
         }
         .buttonStyle(.plain)
-        .scaleEffect(isHighlighted ? 1.03 : 1.0)
+        .scaleEffect(isHighlighted ? 1.04 : 1.0)
         .animation(.spring(response: 0.3), value: isHighlighted)
     }
 }
 
-// MARK: - Preview
-
 #Preview {
-    StoreMapView(
-        highlightedAisles: ["3", "7", "9"],
-        routeOrder: ["3", "7", "9"]
-    )
-    .padding()
+    StoreMapView(highlightedAisles: ["3", "7", "9"], routeOrder: ["3", "7", "9"])
+        .padding()
 }

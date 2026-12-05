@@ -3,6 +3,7 @@ import SwiftUI
 struct ProjectGuideView: View {
     @EnvironmentObject var firestoreService: FirestoreService
     @StateObject private var viewModel: ProjectGuideViewModel
+    @FocusState private var isInputFocused: Bool
 
     init() {
         let fs = FirestoreService()
@@ -15,14 +16,13 @@ struct ProjectGuideView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-
                 if viewModel.messages.isEmpty {
                     welcomeView
                 } else {
                     chatListView
                 }
 
-                // Route banner — appears after AI finds items
+                // Route banner
                 if !viewModel.routeStops.isEmpty {
                     routeBanner
                 }
@@ -30,8 +30,9 @@ struct ProjectGuideView: View {
                 if let error = viewModel.errorMessage {
                     Text(error)
                         .font(.caption)
-                        .foregroundColor(.red)
+                        .foregroundColor(BrainStoreColors.error)
                         .padding(.horizontal)
+                        .padding(.bottom, 4)
                 }
 
                 inputBar
@@ -41,7 +42,12 @@ struct ProjectGuideView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if !viewModel.messages.isEmpty {
-                        Button("Clear") { viewModel.clearConversation() }
+                        Button {
+                            withAnimation { viewModel.clearConversation() }
+                        } label: {
+                            Image(systemName: "square.and.pencil")
+                                .foregroundColor(BrainStoreColors.primary)
+                        }
                     }
                 }
             }
@@ -56,47 +62,67 @@ struct ProjectGuideView: View {
     // MARK: - Welcome View
 
     private var welcomeView: some View {
-        VStack(spacing: BrainStoreSpacing.large) {
-            Spacer()
+        ScrollView {
+            VStack(spacing: BrainStoreSpacing.large) {
+                Spacer(minLength: BrainStoreSpacing.xxLarge)
 
-            Image(systemName: "building.2.fill")
-                .font(.system(size: 60))
-                .foregroundColor(BrainStoreColors.primary)
+                VStack(spacing: BrainStoreSpacing.small) {
+                    Image(systemName: "building.2.fill")
+                        .font(.system(size: 52))
+                        .foregroundColor(BrainStoreColors.primary)
+                    Text(Constants.Store.name)
+                        .font(.title2.bold())
+                        .foregroundColor(BrainStoreColors.primary)
+                    Text("Describe your project and I'll find\nthe right parts in this store.")
+                        .font(.subheadline)
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
 
-            Text(Constants.Store.name)
-                .font(.title2.bold())
-                .foregroundColor(BrainStoreColors.primary)
+                VStack(alignment: .leading, spacing: BrainStoreSpacing.small) {
+                    Text("Popular projects")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                        .padding(.horizontal)
 
-            Text("What can I help you build or fix today?")
-                .font(.headline)
-                .foregroundColor(BrainStoreColors.textSecondary)
-                .multilineTextAlignment(.center)
+                    suggestionChip("My bathroom faucet is leaking from the handle", icon: "drop.fill")
+                    suggestionChip("I need to replace a light switch", icon: "bolt.fill")
+                    suggestionChip("How do I patch a hole in drywall?", icon: "hammer.fill")
+                    suggestionChip("I need to winterize my outdoor pipes", icon: "snowflake")
+                }
+                .padding(.horizontal)
 
-            VStack(spacing: BrainStoreSpacing.small) {
-                suggestionChip("My bathroom faucet is leaking")
-                suggestionChip("I need to fix a light switch")
-                suggestionChip("How do I patch a drywall hole?")
+                Spacer(minLength: BrainStoreSpacing.large)
             }
-            .padding(.horizontal)
-
-            Spacer()
+            .padding(.bottom, BrainStoreSpacing.xxLarge)
         }
-        .frame(maxWidth: .infinity)
     }
 
-    private func suggestionChip(_ text: String) -> some View {
+    private func suggestionChip(_ text: String, icon: String) -> some View {
         Button {
             viewModel.inputText = text
             Task { await viewModel.sendMessage() }
         } label: {
-            Text(text)
-                .font(.subheadline)
-                .foregroundColor(BrainStoreColors.primary)
-                .padding(.horizontal, BrainStoreSpacing.medium)
-                .padding(.vertical, BrainStoreSpacing.small)
-                .background(BrainStoreColors.primary.opacity(0.1))
-                .cornerRadius(20)
+            HStack(spacing: BrainStoreSpacing.small) {
+                Image(systemName: icon)
+                    .font(.caption)
+                    .foregroundColor(BrainStoreColors.primary)
+                    .frame(width: 20)
+                Text(text)
+                    .font(.subheadline)
+                    .foregroundColor(BrainStoreColors.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: "arrow.right")
+                    .font(.caption)
+                    .foregroundColor(BrainStoreColors.textSecondary)
+            }
+            .padding(.horizontal, BrainStoreSpacing.medium)
+            .padding(.vertical, BrainStoreSpacing.small + 2)
+            .background(BrainStoreColors.secondaryBackground)
+            .cornerRadius(BrainStoreSpacing.cornerRadius)
         }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Chat List
@@ -104,16 +130,20 @@ struct ProjectGuideView: View {
     private var chatListView: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: BrainStoreSpacing.small) {
+                LazyVStack(spacing: BrainStoreSpacing.medium) {
                     ForEach(viewModel.messages) { message in
-                        ChatBubble(message: message)
-                            .id(message.id)
+                        ChatBubble(
+                            message: message,
+                            onThumbsUp: message.role == .assistant ? { viewModel.recordFeedback(messageId: message.id, helpful: true) } : nil,
+                            onThumbsDown: message.role == .assistant ? { viewModel.recordFeedback(messageId: message.id, helpful: false) } : nil
+                        )
+                        .id(message.id)
                     }
 
                     if viewModel.isLoading {
-                        HStack {
+                        HStack(spacing: BrainStoreSpacing.small) {
                             ProgressView()
-                            Text("BrainStore is thinking...")
+                            Text("BrainStore is thinking…")
                                 .font(.caption)
                                 .foregroundColor(BrainStoreColors.textSecondary)
                         }
@@ -124,14 +154,10 @@ struct ProjectGuideView: View {
                 .padding(.vertical, BrainStoreSpacing.medium)
             }
             .onChange(of: viewModel.messages.count) { _ in
-                withAnimation {
-                    proxy.scrollTo(viewModel.messages.last?.id ?? "loading", anchor: .bottom)
-                }
+                withAnimation { proxy.scrollTo(viewModel.messages.last?.id ?? "loading", anchor: .bottom) }
             }
             .onChange(of: viewModel.isLoading) { loading in
-                if loading {
-                    withAnimation { proxy.scrollTo("loading", anchor: .bottom) }
-                }
+                if loading { withAnimation { proxy.scrollTo("loading", anchor: .bottom) } }
             }
         }
     }
@@ -139,17 +165,16 @@ struct ProjectGuideView: View {
     // MARK: - Route Banner
 
     private var routeBanner: some View {
-        Button {
-            viewModel.showRoute()
-        } label: {
-            HStack(spacing: BrainStoreSpacing.small) {
+        Button { viewModel.showRoute() } label: {
+            HStack(spacing: BrainStoreSpacing.medium) {
                 Image(systemName: "map.fill")
+                    .font(.title3)
                     .foregroundColor(.white)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Plan Your Route")
+                    Text("Plan Your Shopping Route")
                         .font(.subheadline.bold())
                         .foregroundColor(.white)
-                    Text("\(viewModel.routeStops.count) stop\(viewModel.routeStops.count == 1 ? "" : "s") • \(viewModel.routeStops.flatMap(\.items).count) items")
+                    Text("\(viewModel.routeStops.count) stop\(viewModel.routeStops.count == 1 ? "" : "s") · \(viewModel.routeStops.flatMap(\.items).count) items")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.85))
                 }
@@ -158,7 +183,10 @@ struct ProjectGuideView: View {
                     .foregroundColor(.white.opacity(0.8))
             }
             .padding(BrainStoreSpacing.medium)
-            .background(BrainStoreColors.accent)
+            .background(
+                LinearGradient(colors: [BrainStoreColors.accent, BrainStoreColors.accent.opacity(0.85)],
+                               startPoint: .leading, endPoint: .trailing)
+            )
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .animation(.spring(response: 0.4), value: viewModel.routeStops.count)
@@ -168,31 +196,36 @@ struct ProjectGuideView: View {
 
     private var inputBar: some View {
         HStack(spacing: BrainStoreSpacing.small) {
-            TextField("Describe your project...", text: $viewModel.inputText, axis: .vertical)
+            TextField("Describe your project…", text: $viewModel.inputText, axis: .vertical)
                 .lineLimit(1...4)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit {
-                    Task { await viewModel.sendMessage() }
-                }
+                .padding(.horizontal, BrainStoreSpacing.medium)
+                .padding(.vertical, BrainStoreSpacing.small + 2)
+                .background(BrainStoreColors.secondaryBackground)
+                .cornerRadius(BrainStoreSpacing.cornerRadiusLarge)
+                .focused($isInputFocused)
+                .onSubmit { Task { await viewModel.sendMessage() } }
 
             Button {
                 Task { await viewModel.sendMessage() }
             } label: {
                 Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 32))
+                    .font(.system(size: 34))
                     .foregroundColor(
-                        viewModel.inputText.isEmpty || viewModel.isLoading ? .gray : BrainStoreColors.primary
+                        viewModel.inputText.isEmpty || viewModel.isLoading
+                        ? Color(.systemGray4)
+                        : BrainStoreColors.primary
                     )
             }
             .disabled(viewModel.inputText.isEmpty || viewModel.isLoading)
         }
-        .padding(BrainStoreSpacing.medium)
+        .padding(.horizontal, BrainStoreSpacing.medium)
+        .padding(.vertical, BrainStoreSpacing.small)
         .background(BrainStoreColors.background)
-        .overlay(Divider(), alignment: .top)
+        .overlay(
+            Rectangle()
+                .fill(Color(.systemGray5))
+                .frame(height: 0.5),
+            alignment: .top
+        )
     }
-}
-
-#Preview {
-    ProjectGuideView()
-        .environmentObject(FirestoreService())
 }
