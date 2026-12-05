@@ -52,4 +52,14 @@ enum AppRole: String, Identifiable, CaseIterable {
 /// Holds which interface is currently open. `nil` means the role picker is showing.
 final class RoleRouter: ObservableObject {
     @Published var role: AppRole? = nil
+
+    init() {
+        #if DEBUG
+        // Debug builds only: `-startRole customer` opens that role directly.
+        // Staff and Owner still require signing in.
+        if let raw = UserDefaults.standard.string(forKey: "startRole") {
+            role = AppRole(rawValue: raw)
+        }
+        #endif
+    }
 }

@@ -30,6 +30,11 @@ class FirestoreService: ObservableObject {
         try db.collection(Constants.Firestore.products).addDocument(from: product)
     }
 
+    func updateProductStock(productId: String, stock: Int) async throws {
+        try await db.collection(Constants.Firestore.products).document(productId)
+            .updateData(["stockCount": stock, "updatedAt": Timestamp(date: Date())])
+    }
+
     func updateProductThreshold(productId: String, threshold: Int) async throws {
         try await db.collection(Constants.Firestore.products).document(productId)
             .updateData(["reorderThreshold": threshold, "updatedAt": Timestamp(date: Date())])
@@ -39,6 +44,14 @@ class FirestoreService: ObservableObject {
 
     func createStockReport(_ report: StockReport) async throws {
         try db.collection(Constants.Firestore.stockReports).addDocument(from: report)
+    }
+
+    func fetchRecentStockReports(limit: Int = 20) async throws -> [StockReport] {
+        let snapshot = try await db.collection(Constants.Firestore.stockReports)
+            .order(by: "timestamp", descending: true)
+            .limit(to: limit)
+            .getDocuments()
+        return snapshot.documents.compactMap { try? $0.data(as: StockReport.self) }
     }
 
     // MARK: - Alerts
@@ -62,6 +75,20 @@ class FirestoreService: ObservableObject {
             updates["resolvedAt"] = Timestamp(date: Date())
         }
         try await db.collection(Constants.Firestore.alerts).document(alertId).updateData(updates)
+    }
+
+    /// Closes every open alert for a product, e.g. after the owner restocks it.
+    func resolveOpenAlerts(forProduct productId: String) async throws {
+        let snapshot = try await db.collection(Constants.Firestore.alerts)
+            .whereField("productId", isEqualTo: productId)
+            .whereField("state", isEqualTo: AlertState.open.rawValue)
+            .getDocuments()
+        for doc in snapshot.documents {
+            try await doc.reference.updateData([
+                "state": AlertState.resolved.rawValue,
+                "resolvedAt": Timestamp(date: Date())
+            ])
+        }
     }
 
     func alertExistsForProduct(productId: String) async throws -> Bool {

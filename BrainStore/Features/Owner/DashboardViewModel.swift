@@ -7,6 +7,10 @@ class DashboardViewModel: ObservableObject {
     // MARK: - Alerts (F4)
     @Published var openAlerts: [StoreAlert] = []
 
+    // MARK: - Inventory analytics
+    @Published var products: [Product] = []
+    var stats: InventoryStats { InventoryStats(products: products) }
+
     // MARK: - Weather (F10)
     @Published var forecast: WeatherForecast?
 
@@ -71,6 +75,10 @@ class DashboardViewModel: ObservableObject {
 
     var openAlertCount: Int { openAlerts.count }
     var highPriorityCount: Int { openAlerts.filter { $0.priority == .high }.count }
+
+    func fetchProducts() async {
+        products = (try? await firestoreService.fetchProducts()) ?? products
+    }
 
     // MARK: - Weather
 
@@ -209,6 +217,7 @@ class DashboardViewModel: ObservableObject {
         overstockLoaded = false
         demandLoaded = false
         healthLoaded = false
+        await fetchProducts()
         await fetchWeather()
         await fetchOverstockAnalysis()
         await fetchDemandIntelligence()

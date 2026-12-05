@@ -168,3 +168,27 @@ struct StatusPill: View {
         .clipShape(Capsule())
     }
 }
+
+// MARK: - Stock bar
+
+/// Thin bar showing stock relative to three times the reorder threshold.
+struct StockBar: View {
+    let stock: Int
+    let threshold: Int
+    let color: Color
+
+    private var fraction: Double {
+        min(1, max(0, Double(stock) / Double(max(threshold * 3, 1))))
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(color.opacity(0.18))
+                Capsule().fill(color).frame(width: max(geo.size.width * fraction, stock > 0 ? 6 : 0))
+            }
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
+    }
+}

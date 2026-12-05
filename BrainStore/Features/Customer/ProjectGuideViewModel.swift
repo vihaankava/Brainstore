@@ -9,6 +9,7 @@ class ProjectGuideViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var routeStops: [RouteStop] = []
     @Published var showingRoute: Bool = false
+    @Published var recommendedProducts: [Product] = []
 
     private let geminiService: GeminiService
     private let firestoreService: FirestoreService
@@ -65,8 +66,10 @@ class ProjectGuideViewModel: ObservableObject {
 
         guard !mentionedProducts.isEmpty else {
             routeStops = []
+            recommendedProducts = []
             return
         }
+        recommendedProducts = mentionedProducts
 
         // Group products by aisle
         var byAisle: [String: [Product]] = [:]
@@ -126,6 +129,7 @@ class ProjectGuideViewModel: ObservableObject {
         messages = []
         errorMessage = nil
         routeStops = []
+        recommendedProducts = []
         showingRoute = false
     }
 

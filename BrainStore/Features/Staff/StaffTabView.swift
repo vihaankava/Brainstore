@@ -6,11 +6,14 @@ struct StaffTabView: View {
     var body: some View {
         if authService.isAuthenticated {
             TabView {
+                StaffTodayView()
+                    .tabItem { Label("Today", systemImage: "checklist") }
+
                 ScannerView()
-                    .tabItem { Label("Scanner", systemImage: "barcode.viewfinder") }
+                    .tabItem { Label("Scan", systemImage: "barcode.viewfinder") }
 
                 ItemLocatorView()
-                    .tabItem { Label("Locator", systemImage: "magnifyingglass") }
+                    .tabItem { Label("Find", systemImage: "magnifyingglass") }
 
                 StoreMapStaffView()
                     .tabItem { Label("Map", systemImage: "map.fill") }

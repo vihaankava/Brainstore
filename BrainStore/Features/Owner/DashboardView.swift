@@ -21,6 +21,16 @@ struct DashboardView: View {
                     // Greeting hero
                     dashboardHero
 
+                    // Inventory analytics
+                    if !viewModel.products.isEmpty {
+                        InventoryHealthCard(stats: viewModel.stats)
+                            .padding(.horizontal)
+                        KPIGrid(stats: viewModel.stats)
+                            .padding(.horizontal)
+                        InventoryChartsCard(stats: viewModel.stats)
+                            .padding(.horizontal)
+                    }
+
                     // F13: Business Health Summary
                     BusinessHealthCard(
                         summary: viewModel.healthSummary,
@@ -59,6 +69,7 @@ struct DashboardView: View {
             .onAppear {
                 viewModel.startObservingAlerts()
                 Task {
+                    await viewModel.fetchProducts()
                     await viewModel.fetchWeather()
                     await viewModel.fetchOverstockAnalysis()
                     await viewModel.fetchDemandIntelligence()
@@ -156,20 +167,12 @@ struct DashboardView: View {
 
     private var lowStockSection: some View {
         VStack(alignment: .leading, spacing: BrainStoreSpacing.small) {
-            HStack {
-                Text("Low Stock Alerts")
-                    .font(.headline)
-                Spacer()
-                if viewModel.openAlertCount > 0 {
-                    Text("\(viewModel.openAlertCount)")
-                        .font(.caption.weight(.bold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color.red)
-                        .clipShape(Capsule())
-                }
-            }
+            SectionTitle(
+                title: "Low stock alerts",
+                icon: "bell.badge.fill",
+                color: BrainStoreColors.error,
+                badge: viewModel.openAlertCount
+            )
             .padding(.horizontal)
 
             if viewModel.openAlerts.isEmpty {

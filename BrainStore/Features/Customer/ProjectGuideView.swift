@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ProjectGuideView: View {
     @EnvironmentObject var firestoreService: FirestoreService
+    @EnvironmentObject var listStore: ShoppingListStore
+    @State private var justAdded = false
     @StateObject private var viewModel: ProjectGuideViewModel
     @FocusState private var isInputFocused: Bool
 
@@ -185,26 +187,46 @@ struct ProjectGuideView: View {
     // MARK: - Route banner
 
     private var routeBanner: some View {
-        Button { viewModel.showRoute() } label: {
-            HStack(spacing: BrainStoreSpacing.medium) {
-                Image(systemName: "map.fill")
-                    .font(.title3)
-                    .foregroundColor(.white)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Plan your shopping route")
-                        .font(.subheadline.bold())
+        VStack(spacing: 0) {
+            Button { viewModel.showRoute() } label: {
+                HStack(spacing: BrainStoreSpacing.medium) {
+                    Image(systemName: "map.fill")
+                        .font(.title3)
                         .foregroundColor(.white)
-                    Text("\(viewModel.routeStops.count) stop\(viewModel.routeStops.count == 1 ? "" : "s") · \(viewModel.routeStops.flatMap(\.items).count) items")
-                        .font(.caption)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Plan your shopping route")
+                            .font(.subheadline.bold())
+                            .foregroundColor(.white)
+                        Text("\(viewModel.routeStops.count) stop\(viewModel.routeStops.count == 1 ? "" : "s") · \(viewModel.routeStops.flatMap(\.items).count) items")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.9))
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
                         .foregroundColor(.white.opacity(0.9))
                 }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundColor(.white.opacity(0.9))
+                .padding(BrainStoreSpacing.medium)
+                .frame(minHeight: BrainStoreSpacing.minTapTarget)
+                .background(AppRole.customer.gradient)
             }
-            .padding(BrainStoreSpacing.medium)
-            .frame(minHeight: BrainStoreSpacing.minTapTarget)
-            .background(AppRole.customer.gradient)
+
+            if !viewModel.recommendedProducts.isEmpty {
+                Button {
+                    for product in viewModel.recommendedProducts { listStore.add(product) }
+                    justAdded = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { justAdded = false }
+                } label: {
+                    Label(
+                        justAdded ? "Added to your list" : "Add \(viewModel.recommendedProducts.count) parts to my list",
+                        systemImage: justAdded ? "checkmark.circle.fill" : "list.bullet.clipboard"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity, minHeight: BrainStoreSpacing.minTapTarget)
+                    .background(justAdded ? BrainStoreColors.success : BrainStoreColors.primary)
+                }
+                .disabled(justAdded)
+            }
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .animation(.spring(response: 0.4), value: viewModel.routeStops.count)
@@ -254,4 +276,5 @@ struct ProjectGuideView: View {
     ProjectGuideView()
         .environmentObject(FirestoreService())
         .environmentObject(RoleRouter())
+        .environmentObject(ShoppingListStore())
 }

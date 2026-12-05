@@ -79,6 +79,15 @@ struct BrainStoreColors {
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
 
+    static let errorGradient = LinearGradient(
+        colors: [Color(red: 0.80, green: 0.18, blue: 0.14), Color(red: 0.58, green: 0.10, blue: 0.12)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+    static let infoGradient = LinearGradient(
+        colors: [Color(red: 0.12, green: 0.38, blue: 0.72), Color(red: 0.08, green: 0.25, blue: 0.52)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+
     // MARK: - Utility
     static func stockColor(stockCount: Int, threshold: Int) -> Color {
         if stockCount == 0 { return error }

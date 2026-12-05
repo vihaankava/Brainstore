@@ -9,6 +9,9 @@ struct OwnerTabView: View {
                 DashboardView()
                     .tabItem { Label("Dashboard", systemImage: "house.fill") }
 
+                InventoryView()
+                    .tabItem { Label("Inventory", systemImage: "shippingbox.fill") }
+
                 OrderAssistantView()
                     .tabItem { Label("Orders", systemImage: "cart.fill") }
 
