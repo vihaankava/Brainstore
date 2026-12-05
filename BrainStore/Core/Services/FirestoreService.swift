@@ -1,0 +1,116 @@
+import Foundation
+import FirebaseFirestore
+import Combine
+
+@MainActor
+class FirestoreService: ObservableObject {
+    private let db = Firestore.firestore()
+
+    // MARK: - Products
+
+    func fetchProducts() async throws -> [Product] {
+        let snapshot = try await db.collection(Constants.Firestore.products).getDocuments()
+        return snapshot.documents.compactMap { try? $0.data(as: Product.self) }
+    }
+
+    func fetchProduct(id: String) async throws -> Product {
+        let doc = try await db.collection(Constants.Firestore.products).document(id).getDocument()
+        guard let product = try? doc.data(as: Product.self) else {
+            throw FirestoreError.notFound
+        }
+        return product
+    }
+
+    func isProductsCatalogEmpty() async throws -> Bool {
+        let snapshot = try await db.collection(Constants.Firestore.products).limit(to: 1).getDocuments()
+        return snapshot.isEmpty
+    }
+
+    func addProduct(_ product: Product) async throws {
+        try db.collection(Constants.Firestore.products).addDocument(from: product)
+    }
+
+    // MARK: - Stock Reports
+
+    func createStockReport(_ report: StockReport) async throws {
+        try db.collection(Constants.Firestore.stockReports).addDocument(from: report)
+    }
+
+    // MARK: - Alerts
+
+    func fetchAlerts(state: AlertState? = nil) async throws -> [StoreAlert] {
+        var query: Query = db.collection(Constants.Firestore.alerts)
+        if let state = state {
+            query = query.whereField("state", isEqualTo: state.rawValue)
+        }
+        let snapshot = try await query.order(by: "createdAt", descending: true).getDocuments()
+        return snapshot.documents.compactMap { try? $0.data(as: StoreAlert.self) }
+    }
+
+    func createAlert(_ alert: StoreAlert) async throws {
+        try db.collection(Constants.Firestore.alerts).addDocument(from: alert)
+    }
+
+    func updateAlertState(alertId: String, newState: AlertState) async throws {
+        var updates: [String: Any] = ["state": newState.rawValue]
+        if newState == .resolved || newState == .ordered {
+            updates["resolvedAt"] = Timestamp(date: Date())
+        }
+        try await db.collection(Constants.Firestore.alerts).document(alertId).updateData(updates)
+    }
+
+    func alertExistsForProduct(productId: String) async throws -> Bool {
+        let snapshot = try await db.collection(Constants.Firestore.alerts)
+            .whereField("productId", isEqualTo: productId)
+            .whereField("state", isEqualTo: AlertState.open.rawValue)
+            .limit(to: 1)
+            .getDocuments()
+        return !snapshot.isEmpty
+    }
+
+    // MARK: - Orders
+
+    func createOrder(_ order: Order) async throws {
+        try db.collection(Constants.Firestore.orders).addDocument(from: order)
+    }
+
+    // MARK: - Conversations
+
+    func logConversation(_ conversation: Conversation) async throws {
+        try db.collection(Constants.Firestore.conversations).addDocument(from: conversation)
+    }
+
+    func fetchRecentConversations(days: Int = 7) async throws -> [Conversation] {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        let snapshot = try await db.collection(Constants.Firestore.conversations)
+            .whereField("timestamp", isGreaterThan: Timestamp(date: cutoff))
+            .order(by: "timestamp", descending: true)
+            .getDocuments()
+        return snapshot.documents.compactMap { try? $0.data(as: Conversation.self) }
+    }
+
+    // MARK: - Real-Time Listener
+
+    func observeOpenAlerts(onChange: @escaping ([StoreAlert]) -> Void) -> ListenerRegistration {
+        return db.collection(Constants.Firestore.alerts)
+            .whereField("state", isEqualTo: AlertState.open.rawValue)
+            .order(by: "createdAt", descending: true)
+            .addSnapshotListener { snapshot, error in
+                guard let documents = snapshot?.documents else { return }
+                let alerts = documents.compactMap { try? $0.data(as: StoreAlert.self) }
+                onChange(alerts)
+            }
+    }
+}
+
+enum FirestoreError: LocalizedError {
+    case notFound
+    case encodingFailed
+
+    var errorDescription: String? {
+        switch self {
+        case .notFound: return "The requested item was not found."
+        case .encodingFailed: return "Failed to encode the data."
+        }
+    }
+}

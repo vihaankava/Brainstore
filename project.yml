@@ -1,0 +1,68 @@
+name: BrainStore
+options:
+  bundleIdPrefix: com.brainstore
+  deploymentTarget:
+    iOS: "16.0"
+  defaultConfig: Debug
+
+settings:
+  SWIFT_VERSION: 5.9
+  DEVELOPMENT_TEAM: ""
+
+targets:
+  BrainStore:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: BrainStore
+        excludes:
+          - "**/*.md"
+    resources:
+      - path: BrainStore/Resources/SeedData.json
+      - path: BrainStore/GoogleService-Info.plist
+    info:
+      path: BrainStore/Info.plist
+      properties:
+        CFBundleName: BrainStore
+        CFBundleDisplayName: BrainStore
+        CFBundleIdentifier: com.brainstore.app
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UILaunchStoryboardName: ""
+        NSCameraUsageDescription: "BrainStore uses your camera to scan product QR codes"
+        NSMicrophoneUsageDescription: "BrainStore uses your microphone for the voice assistant"
+        NSSpeechRecognitionUsageDescription: "BrainStore uses speech recognition for hands-free staff queries"
+        UIRequiredDeviceCapabilities:
+          - armv7
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.brainstore.app
+      INFOPLIST_FILE: BrainStore/Info.plist
+      SWIFT_VERSION: 5.9
+      TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - package: Firebase
+        product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseFirestoreSwift
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseStorage
+      - package: GoogleGenerativeAI
+        product: GoogleGenerativeAI
+
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: "11.0.0"
+  GoogleGenerativeAI:
+    url: https://github.com/google/generative-ai-swift
+    from: "0.5.0"

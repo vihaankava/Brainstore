@@ -1,0 +1,302 @@
+[
+  {
+    "name": "Faucet Cartridge - Single Handle",
+    "category": "plumbing",
+    "price": 12.99,
+    "aisle": "7",
+    "bin": "B",
+    "stockCount": 3,
+    "reorderThreshold": 5,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "O-Ring Assortment (50-pack)",
+    "category": "plumbing",
+    "price": 8.49,
+    "aisle": "7",
+    "bin": "D",
+    "stockCount": 15,
+    "reorderThreshold": 10,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Plumber's Grease (4oz)",
+    "category": "plumbing",
+    "price": 6.99,
+    "aisle": "7",
+    "bin": "E",
+    "stockCount": 8,
+    "reorderThreshold": 5,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "PVC Cement (8oz)",
+    "category": "plumbing",
+    "price": 9.49,
+    "aisle": "3",
+    "bin": "F",
+    "stockCount": 1,
+    "reorderThreshold": 10,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Teflon Tape (3-pack)",
+    "category": "plumbing",
+    "price": 4.29,
+    "aisle": "7",
+    "bin": "A",
+    "stockCount": 22,
+    "reorderThreshold": 15,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Toilet Flapper Valve",
+    "category": "plumbing",
+    "price": 7.99,
+    "aisle": "7",
+    "bin": "C",
+    "stockCount": 6,
+    "reorderThreshold": 8,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Shut-Off Valve (1/2 inch)",
+    "category": "plumbing",
+    "price": 11.49,
+    "aisle": "3",
+    "bin": "A",
+    "stockCount": 4,
+    "reorderThreshold": 6,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Drain Snake (25 ft)",
+    "category": "plumbing",
+    "price": 24.99,
+    "aisle": "3",
+    "bin": "D",
+    "stockCount": 3,
+    "reorderThreshold": 3,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "GFCI Outlet (15A)",
+    "category": "electrical",
+    "price": 16.99,
+    "aisle": "5",
+    "bin": "A",
+    "stockCount": 7,
+    "reorderThreshold": 10,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Light Switch - Single Pole",
+    "category": "electrical",
+    "price": 5.49,
+    "aisle": "5",
+    "bin": "B",
+    "stockCount": 14,
+    "reorderThreshold": 10,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Wire Nuts Assortment (100-pack)",
+    "category": "electrical",
+    "price": 7.99,
+    "aisle": "5",
+    "bin": "F",
+    "stockCount": 11,
+    "reorderThreshold": 8,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Electrical Tape (10-pack)",
+    "category": "electrical",
+    "price": 12.49,
+    "aisle": "5",
+    "bin": "E",
+    "stockCount": 9,
+    "reorderThreshold": 8,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Circuit Breaker (20A)",
+    "category": "electrical",
+    "price": 14.99,
+    "aisle": "5",
+    "bin": "C",
+    "stockCount": 5,
+    "reorderThreshold": 5,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Outdoor Extension Cord (25ft)",
+    "category": "electrical",
+    "price": 19.99,
+    "aisle": "5",
+    "bin": "D",
+    "stockCount": 6,
+    "reorderThreshold": 5,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Wood Screws #8 x 1.5in (100-pack)",
+    "category": "fasteners",
+    "price": 6.99,
+    "aisle": "9",
+    "bin": "A",
+    "stockCount": 18,
+    "reorderThreshold": 15,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Drywall Anchors (50-pack)",
+    "category": "fasteners",
+    "price": 5.49,
+    "aisle": "9",
+    "bin": "B",
+    "stockCount": 12,
+    "reorderThreshold": 10,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Hex Bolts 1/4-20 x 1in (25-pack)",
+    "category": "fasteners",
+    "price": 7.29,
+    "aisle": "9",
+    "bin": "C",
+    "stockCount": 8,
+    "reorderThreshold": 8,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Half-Inch Washers (50-pack)",
+    "category": "fasteners",
+    "price": 3.99,
+    "aisle": "9",
+    "bin": "D",
+    "stockCount": 8,
+    "reorderThreshold": 20,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Finishing Nails 2in (1 lb box)",
+    "category": "fasteners",
+    "price": 4.49,
+    "aisle": "9",
+    "bin": "E",
+    "stockCount": 10,
+    "reorderThreshold": 8,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Toggle Bolts 1/4in (10-pack)",
+    "category": "fasteners",
+    "price": 5.99,
+    "aisle": "9",
+    "bin": "F",
+    "stockCount": 7,
+    "reorderThreshold": 6,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Adjustable Wrench (10-inch)",
+    "category": "tools",
+    "price": 18.99,
+    "aisle": "2",
+    "bin": "A",
+    "stockCount": 4,
+    "reorderThreshold": 3,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Utility Knife with Blades",
+    "category": "tools",
+    "price": 11.99,
+    "aisle": "2",
+    "bin": "B",
+    "stockCount": 6,
+    "reorderThreshold": 4,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Tape Measure (25ft)",
+    "category": "tools",
+    "price": 14.99,
+    "aisle": "2",
+    "bin": "C",
+    "stockCount": 7,
+    "reorderThreshold": 5,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Cordless Drill Bit Set (20-piece)",
+    "category": "tools",
+    "price": 22.99,
+    "aisle": "2",
+    "bin": "D",
+    "stockCount": 5,
+    "reorderThreshold": 4,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Interior Wall Paint - Eggshell White (1 gal)",
+    "category": "paint",
+    "price": 34.99,
+    "aisle": "11",
+    "bin": "A",
+    "stockCount": 9,
+    "reorderThreshold": 6,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Primer - Multi-Surface (1 gal)",
+    "category": "paint",
+    "price": 28.99,
+    "aisle": "11",
+    "bin": "B",
+    "stockCount": 5,
+    "reorderThreshold": 4,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Painter's Tape 2in (3-pack)",
+    "category": "paint",
+    "price": 11.49,
+    "aisle": "11",
+    "bin": "C",
+    "stockCount": 11,
+    "reorderThreshold": 8,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Ice Melt - Calcium Chloride (25 lb)",
+    "category": "seasonal",
+    "price": 19.99,
+    "aisle": "1",
+    "bin": "A",
+    "stockCount": 2,
+    "reorderThreshold": 15,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Snow Shovel - Ergonomic",
+    "category": "seasonal",
+    "price": 29.99,
+    "aisle": "1",
+    "bin": "B",
+    "stockCount": 4,
+    "reorderThreshold": 8,
+    "supplierId": "default_supplier"
+  },
+  {
+    "name": "Weatherstripping Foam Tape (10ft)",
+    "category": "seasonal",
+    "price": 8.99,
+    "aisle": "1",
+    "bin": "C",
+    "stockCount": 13,
+    "reorderThreshold": 10,
+    "supplierId": "default_supplier"
+  }
+]
