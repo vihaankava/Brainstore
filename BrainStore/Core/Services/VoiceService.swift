@@ -2,104 +2,184 @@ import Foundation
 import Speech
 import AVFoundation
 
-@MainActor
+// VoiceService is NOT @MainActor — audio work must run off the main thread.
+// Published property updates are dispatched to MainActor explicitly.
 class VoiceService: NSObject, ObservableObject {
     @Published var isListening: Bool = false
     @Published var transcribedText: String = ""
     @Published var permissionGranted: Bool = false
+    @Published var permissionError: String? = nil
 
     private var speechRecognizer: SFSpeechRecognizer?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
-    private var audioEngine: AVAudioEngine = AVAudioEngine()
-    private var synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
+    private let audioEngine = AVAudioEngine()
+    private let synthesizer = AVSpeechSynthesizer()
+    private var tapInstalled = false
 
     override init() {
         super.init()
         speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+        speechRecognizer?.defaultTaskHint = .search
     }
 
     // MARK: - Permissions
 
     func requestPermissions() async -> Bool {
-        let speechStatus = await withCheckedContinuation { continuation in
+        // Speech recognition permission
+        let speechStatus: SFSpeechRecognizerAuthorizationStatus = await withCheckedContinuation { continuation in
             SFSpeechRecognizer.requestAuthorization { status in
                 continuation.resume(returning: status)
             }
         }
+
         guard speechStatus == .authorized else {
-            permissionGranted = false
+            await MainActor.run {
+                self.permissionGranted = false
+                self.permissionError = "Speech recognition permission was denied. Please enable it in Settings."
+            }
             return false
         }
-        let micStatus = await withCheckedContinuation { continuation in
+
+        // Microphone permission
+        let micGranted: Bool = await withCheckedContinuation { continuation in
             AVAudioSession.sharedInstance().requestRecordPermission { granted in
                 continuation.resume(returning: granted)
             }
         }
-        permissionGranted = micStatus
-        return micStatus
+
+        await MainActor.run {
+            self.permissionGranted = micGranted
+            self.permissionError = micGranted ? nil : "Microphone permission was denied. Please enable it in Settings."
+        }
+        return micGranted
     }
 
-    // MARK: - Speech Recognition
+    // MARK: - Start Listening
 
     func startListening() throws {
-        guard !isListening else { return }
+        // Reset any previous session cleanly
+        stopEngine()
 
-        transcribedText = ""
+        guard let recognizer = speechRecognizer, recognizer.isAvailable else {
+            throw VoiceError.recognizerUnavailable
+        }
 
+        // Configure audio session
         let audioSession = AVAudioSession.sharedInstance()
         try audioSession.setCategory(.record, mode: .measurement, options: .duckOthers)
         try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
 
+        // Set up recognition request
         recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
-        guard let recognitionRequest = recognitionRequest else { return }
-        recognitionRequest.shouldReportPartialResults = true
+        guard let request = recognitionRequest else {
+            throw VoiceError.requestFailed
+        }
+        request.shouldReportPartialResults = true
+        request.requiresOnDeviceRecognition = false
 
+        // Install audio tap
         let inputNode = audioEngine.inputNode
-        let recordingFormat = inputNode.outputFormat(forBus: 0)
+        let format = inputNode.outputFormat(forBus: 0)
 
-        inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { [weak self] buffer, _ in
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             self?.recognitionRequest?.append(buffer)
         }
+        tapInstalled = true
 
+        // Start engine
         audioEngine.prepare()
         try audioEngine.start()
-        isListening = true
 
-        recognitionTask = speechRecognizer?.recognitionTask(with: recognitionRequest) { [weak self] result, error in
-            Task { @MainActor in
-                if let result = result {
-                    self?.transcribedText = result.bestTranscription.formattedString
+        // Start recognition task
+        recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            guard let self = self else { return }
+
+            if let result = result {
+                let text = result.bestTranscription.formattedString
+                DispatchQueue.main.async {
+                    self.transcribedText = text
                 }
-                if error != nil || result?.isFinal == true {
-                    self?.stopListening()
+                if result.isFinal {
+                    self.stopEngine()
+                    DispatchQueue.main.async { self.isListening = false }
                 }
             }
+
+            if let error = error {
+                // Ignore cancellation errors (happen on normal stop)
+                let nsError = error as NSError
+                let isCancelled = nsError.domain == "kAFAssistantErrorDomain" && nsError.code == 216
+                let isNoSpeech = nsError.domain == "kAFAssistantErrorDomain" && nsError.code == 1110
+                if !isCancelled && !isNoSpeech {
+                    print("Speech recognition error: \(error.localizedDescription)")
+                }
+                self.stopEngine()
+                DispatchQueue.main.async { self.isListening = false }
+            }
         }
+
+        DispatchQueue.main.async { self.isListening = true }
     }
 
+    // MARK: - Stop Listening
+
     func stopListening() {
-        audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
         recognitionRequest?.endAudio()
         recognitionTask?.cancel()
+        stopEngine()
+        DispatchQueue.main.async { self.isListening = false }
+    }
+
+    private func stopEngine() {
+        if audioEngine.isRunning {
+            audioEngine.stop()
+        }
+        if tapInstalled {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
         recognitionRequest = nil
         recognitionTask = nil
-        isListening = false
+
+        // Deactivate audio session
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     // MARK: - Text to Speech
 
-    func speak(_ text: String, rate: Float = AVSpeechUtteranceDefaultSpeechRate) {
+    func speak(_ text: String, rate: Float = 0.52) {
         synthesizer.stopSpeaking(at: .immediate)
+
+        // Switch audio session to playback before speaking
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try? AVAudioSession.sharedInstance().setActive(true)
+
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = rate
         utterance.pitchMultiplier = 1.0
+        utterance.volume = 1.0
         synthesizer.speak(utterance)
     }
 
     func stopSpeaking() {
         synthesizer.stopSpeaking(at: .immediate)
+    }
+}
+
+// MARK: - Errors
+
+enum VoiceError: LocalizedError {
+    case recognizerUnavailable
+    case requestFailed
+    case permissionDenied
+
+    var errorDescription: String? {
+        switch self {
+        case .recognizerUnavailable: return "Speech recognizer is not available right now."
+        case .requestFailed: return "Could not create a speech recognition request."
+        case .permissionDenied: return "Microphone or speech recognition permission denied."
+        }
     }
 }
