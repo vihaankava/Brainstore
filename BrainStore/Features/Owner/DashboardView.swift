@@ -18,65 +18,47 @@ struct DashboardView: View {
             ScrollView {
                 VStack(spacing: BrainStoreSpacing.medium) {
 
-                    // Summary header
+                    // F13: Business Health Summary
+                    BusinessHealthCard(
+                        summary: viewModel.healthSummary,
+                        isLoading: viewModel.isLoadingHealth
+                    )
+                    .padding(.horizontal)
+
+                    // Summary metric cards
                     summaryHeader
 
-                    // Weather widget
+                    // F10: Weather
                     if let forecast = viewModel.forecast {
                         WeatherWidget(forecast: forecast)
                             .padding(.horizontal)
                     }
 
-                    // Alerts section
-                    VStack(alignment: .leading, spacing: BrainStoreSpacing.small) {
-                        HStack {
-                            Text("Low Stock Alerts")
-                                .font(.headline)
-                            Spacer()
-                            if viewModel.openAlertCount > 0 {
-                                Text("\(viewModel.openAlertCount)")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundColor(.white)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Color.red)
-                                    .clipShape(Capsule())
-                            }
-                        }
-                        .padding(.horizontal)
+                    // F4: Low Stock Alerts
+                    lowStockSection
 
-                        if viewModel.openAlerts.isEmpty {
-                            VStack(spacing: BrainStoreSpacing.small) {
-                                Image(systemName: "checkmark.seal.fill")
-                                    .font(.system(size: 40))
-                                    .foregroundColor(.green)
-                                Text("No open alerts — stock looks healthy")
-                                    .font(.subheadline)
-                                    .foregroundColor(BrainStoreColors.textSecondary)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, BrainStoreSpacing.large)
-                        } else {
-                            ForEach(viewModel.openAlerts) { alert in
-                                AlertRow(
-                                    alert: alert,
-                                    onMarkOrdered: { Task { await viewModel.markAsOrdered(alert: alert) } },
-                                    onMarkResolved: { Task { await viewModel.markAsResolved(alert: alert) } }
-                                )
-                                .padding(.horizontal)
-                            }
-                        }
+                    // F11: Overstock Analysis
+                    if !viewModel.overstockAnalysis.isEmpty || viewModel.isLoadingOverstock {
+                        overstockSection
+                    }
+
+                    // F12: Demand Intelligence
+                    if !viewModel.demandSummary.isEmpty || viewModel.isLoadingDemand {
+                        demandSection
                     }
                 }
                 .padding(.vertical)
             }
             .navigationTitle("Owner Dashboard")
-            .refreshable {
-                await viewModel.fetchWeather()
-            }
+            .refreshable { await viewModel.refreshAll() }
             .onAppear {
                 viewModel.startObservingAlerts()
-                Task { await viewModel.fetchWeather() }
+                Task {
+                    await viewModel.fetchWeather()
+                    await viewModel.fetchOverstockAnalysis()
+                    await viewModel.fetchDemandIntelligence()
+                    await viewModel.fetchHealthSummary()
+                }
             }
             .onDisappear {
                 viewModel.stopObservingAlerts()
@@ -84,38 +66,140 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: - Summary Header (F13 metrics)
+
     private var summaryHeader: some View {
-        HStack(spacing: BrainStoreSpacing.medium) {
-            summaryCard(
+        HStack(spacing: BrainStoreSpacing.small) {
+            metricCard(
                 value: "\(viewModel.openAlertCount)",
-                label: "Open Alerts",
+                label: "Low Stock",
                 icon: "bell.fill",
                 color: viewModel.openAlertCount > 0 ? .red : .green
             )
-            summaryCard(
-                value: "\(viewModel.highPriorityCount)",
-                label: "High Priority",
-                icon: "exclamationmark.triangle.fill",
-                color: viewModel.highPriorityCount > 0 ? .orange : .green
+            metricCard(
+                value: "\(viewModel.overstockCount)",
+                label: "Overstock",
+                icon: "arrow.up.circle.fill",
+                color: viewModel.overstockCount > 0 ? .orange : .green
+            )
+            metricCard(
+                value: "\(viewModel.conversationCount)",
+                label: "Chats (7d)",
+                icon: "bubble.left.fill",
+                color: BrainStoreColors.primary
             )
         }
         .padding(.horizontal)
     }
 
-    private func summaryCard(value: String, label: String, icon: String, color: Color) -> some View {
+    private func metricCard(value: String, label: String, icon: String, color: Color) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon)
                 .foregroundColor(color)
+                .font(.system(size: 16))
             Text(value)
-                .font(.title.bold())
+                .font(.title2.bold())
                 .foregroundColor(color)
             Text(label)
-                .font(.caption)
+                .font(.system(size: 10))
                 .foregroundColor(BrainStoreColors.textSecondary)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(BrainStoreSpacing.medium)
+        .padding(.vertical, BrainStoreSpacing.medium)
+        .padding(.horizontal, BrainStoreSpacing.small)
         .background(BrainStoreColors.secondaryBackground)
         .cornerRadius(BrainStoreSpacing.cornerRadius)
+    }
+
+    // MARK: - Low Stock Section
+
+    private var lowStockSection: some View {
+        VStack(alignment: .leading, spacing: BrainStoreSpacing.small) {
+            HStack {
+                Text("Low Stock Alerts")
+                    .font(.headline)
+                Spacer()
+                if viewModel.openAlertCount > 0 {
+                    Text("\(viewModel.openAlertCount)")
+                        .font(.caption.weight(.bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.red)
+                        .clipShape(Capsule())
+                }
+            }
+            .padding(.horizontal)
+
+            if viewModel.openAlerts.isEmpty {
+                HStack(spacing: BrainStoreSpacing.small) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .foregroundColor(.green)
+                    Text("Stock looks healthy — no open alerts")
+                        .font(.subheadline)
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(BrainStoreColors.secondaryBackground)
+                .cornerRadius(BrainStoreSpacing.cornerRadius)
+                .padding(.horizontal)
+            } else {
+                ForEach(viewModel.openAlerts) { alert in
+                    AlertRow(
+                        alert: alert,
+                        onMarkOrdered: { Task { await viewModel.markAsOrdered(alert: alert) } },
+                        onMarkResolved: { Task { await viewModel.markAsResolved(alert: alert) } }
+                    )
+                    .padding(.horizontal)
+                }
+            }
+        }
+    }
+
+    // MARK: - F11: Overstock Section
+
+    private var overstockSection: some View {
+        VStack(alignment: .leading, spacing: BrainStoreSpacing.small) {
+            if viewModel.isLoadingOverstock {
+                HStack(spacing: BrainStoreSpacing.small) {
+                    ProgressView().scaleEffect(0.8)
+                    Text("Analyzing overstock...")
+                        .font(.caption)
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                }
+                .padding(.horizontal)
+            } else {
+                OverstockAnalysisCard(
+                    analysis: viewModel.overstockAnalysis,
+                    overstockCount: viewModel.overstockCount,
+                    cashTiedUp: viewModel.cashTiedUp
+                )
+                .padding(.horizontal)
+            }
+        }
+    }
+
+    // MARK: - F12: Demand Section
+
+    private var demandSection: some View {
+        VStack(alignment: .leading, spacing: BrainStoreSpacing.small) {
+            if viewModel.isLoadingDemand {
+                HStack(spacing: BrainStoreSpacing.small) {
+                    ProgressView().scaleEffect(0.8)
+                    Text("Analyzing demand trends...")
+                        .font(.caption)
+                        .foregroundColor(BrainStoreColors.textSecondary)
+                }
+                .padding(.horizontal)
+            } else {
+                DemandTrendsCard(
+                    summary: viewModel.demandSummary,
+                    conversationCount: viewModel.conversationCount
+                )
+                .padding(.horizontal)
+            }
+        }
     }
 }

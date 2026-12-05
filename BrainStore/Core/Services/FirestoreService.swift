@@ -89,6 +89,14 @@ class FirestoreService: ObservableObject {
         return snapshot.documents.compactMap { try? $0.data(as: Conversation.self) }
     }
 
+    func fetchOverstockReports() async throws -> [StockReport] {
+        let snapshot = try await db.collection(Constants.Firestore.stockReports)
+            .whereField("status", in: ["overstock", "notMoving"])
+            .order(by: "timestamp", descending: true)
+            .getDocuments()
+        return snapshot.documents.compactMap { try? $0.data(as: StockReport.self) }
+    }
+
     // MARK: - Real-Time Listener
 
     func observeOpenAlerts(onChange: @escaping ([StoreAlert]) -> Void) -> ListenerRegistration {

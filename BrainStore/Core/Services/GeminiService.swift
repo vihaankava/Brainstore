@@ -178,7 +178,50 @@ class GeminiService: ObservableObject {
         return response.text ?? "No demand data available yet."
     }
 
-    // MARK: - Overstock Analysis (F11)
+    // MARK: - Business Health Summary (F13)
+
+    func generateHealthSummary(
+        openAlerts: [StoreAlert],
+        overstockReports: [StockReport],
+        conversations: [Conversation],
+        products: [Product],
+        cashTiedUp: Double
+    ) async throws -> String {
+        let lowStockList = openAlerts.prefix(5).map { "- \($0.productName): \($0.stockCount ?? 0) in stock" }.joined(separator: "\n")
+        let overstockList = Array(Set(overstockReports.map(\.productId))).prefix(5).compactMap { id in
+            products.first { $0.id == id }?.name
+        }.map { "- \($0)" }.joined(separator: "\n")
+        let projectTypes = Dictionary(grouping: conversations.compactMap(\.projectType), by: { $0 })
+            .sorted { $0.value.count > $1.value.count }
+            .prefix(3)
+            .map { "- \($0.key): \($0.value.count) customer(s)" }
+            .joined(separator: "\n")
+
+        let prompt = """
+        You are BrainStore, a business intelligence assistant for \(Constants.Store.name).
+
+        CURRENT STORE STATUS:
+        - Open low-stock alerts: \(openAlerts.count)
+        \(lowStockList.isEmpty ? "  None" : lowStockList)
+
+        - Overstocked / slow-moving items: \(Set(overstockReports.map(\.productId)).count)
+        \(overstockList.isEmpty ? "  None reported" : overstockList)
+        - Estimated cash tied up in overstock: $\(String(format: "%.0f", cashTiedUp))
+
+        - Customer conversations this week: \(conversations.count)
+        - Top project types requested:
+        \(projectTypes.isEmpty ? "  No data yet" : projectTypes)
+
+        INSTRUCTIONS:
+        - Write a plain-language business health summary in 3–4 sentences.
+        - Cover inventory health, overstock situation, and what customers are asking for.
+        - Be direct and practical — like advice from a trusted business advisor.
+        - End with one specific recommendation for what the owner should focus on this week.
+        """
+
+        let response = try await model.generateContent(prompt)
+        return response.text ?? "Could not generate summary."
+    }
 
     func generateOverstockAnalysis(overstockProducts: [(product: Product, reportCount: Int)]) async throws -> String {
         let context = overstockProducts.map { item in
