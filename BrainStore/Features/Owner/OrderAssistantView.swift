@@ -42,13 +42,11 @@ struct OrderAssistantView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     if !viewModel.messages.isEmpty {
                         Button {
-                            viewModel.messages = []
-                            viewModel.currentRecommendation = nil
-                            viewModel.orderSaved = false
+                            withAnimation { viewModel.startNewChat() }
                         } label: {
                             Image(systemName: "square.and.pencil")
-                                .foregroundColor(BrainStoreColors.primary)
                         }
+                        .accessibilityLabel("Start a new chat")
                     }
                 }
             }
@@ -73,7 +71,7 @@ struct OrderAssistantView: View {
                         .foregroundColor(BrainStoreColors.primary)
                     Text("Order Assistant")
                         .font(.title2.bold())
-                    Text("I combine your low-stock alerts and the weekly weather forecast to build a smart order list.")
+                    Text("Ask me anything about your stock, orders, overstock or what customers want. I use your live inventory, staff alerts and the weather forecast.")
                         .font(.subheadline)
                         .foregroundColor(BrainStoreColors.textSecondary)
                         .multilineTextAlignment(.center)
@@ -85,8 +83,10 @@ struct OrderAssistantView: View {
 
                 VStack(spacing: BrainStoreSpacing.small) {
                     suggestionButton("What should I order this week?", icon: "sparkles")
-                    suggestionButton("What do I need before this weekend?", icon: "calendar")
-                    suggestionButton("Which items are most urgent to reorder?", icon: "exclamationmark.triangle")
+                    suggestionButton("Which items are running low right now?", icon: "exclamationmark.triangle.fill")
+                    suggestionButton("What is overstocked and how do I clear it?", icon: "tag.fill")
+                    suggestionButton("How is my store doing this week?", icon: "chart.bar.fill")
+                    suggestionButton("Draft an email to my supplier", icon: "envelope.fill")
                 }
                 .padding(.horizontal)
 
@@ -151,6 +151,10 @@ struct OrderAssistantView: View {
                     ForEach(viewModel.messages) { message in
                         ChatBubble(message: message).id(message.id)
                     }
+                    if let recommendation = viewModel.currentRecommendation, !recommendation.items.isEmpty {
+                        orderCard(recommendation)
+                            .id("order")
+                    }
                     if viewModel.isLoading {
                         HStack(spacing: BrainStoreSpacing.small) {
                             ProgressView()
@@ -170,7 +174,58 @@ struct OrderAssistantView: View {
             .onChange(of: viewModel.isLoading) { loading in
                 if loading { withAnimation { proxy.scrollTo("loading", anchor: .bottom) } }
             }
+            .onChange(of: viewModel.currentRecommendation?.items.count) { count in
+                if count != nil { withAnimation { proxy.scrollTo("order", anchor: .bottom) } }
+            }
         }
+    }
+
+    // MARK: - Order card
+
+    private func orderCard(_ recommendation: OrderRecommendation) -> some View {
+        VStack(alignment: .leading, spacing: BrainStoreSpacing.medium) {
+            SectionTitle(
+                title: "Suggested order",
+                icon: "cart.fill",
+                color: AppRole.owner.color,
+                badge: recommendation.items.count
+            )
+
+            ForEach(Array(recommendation.items.enumerated()), id: \.offset) { _, item in
+                HStack(alignment: .top, spacing: 12) {
+                    Text("\(item.quantity)")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(.white)
+                        .frame(minWidth: 40, minHeight: 28)
+                        .background(AppRole.owner.color)
+                        .clipShape(Capsule())
+                        .accessibilityLabel("Quantity \(item.quantity)")
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.productName)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(BrainStoreColors.textPrimary)
+                        if !item.reasoning.isEmpty {
+                            Text(item.reasoning)
+                                .font(.caption)
+                                .foregroundColor(BrainStoreColors.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+
+            if !recommendation.reasoning.isEmpty {
+                Divider()
+                Text(recommendation.reasoning)
+                    .font(.footnote)
+                    .foregroundColor(BrainStoreColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .brandCard(tint: AppRole.owner.color)
+        .padding(.horizontal)
     }
 
     // MARK: - Order Action Bar

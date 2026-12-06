@@ -61,8 +61,11 @@ class FirestoreService: ObservableObject {
         if let state = state {
             query = query.whereField("state", isEqualTo: state.rawValue)
         }
-        let snapshot = try await query.order(by: "createdAt", descending: true).getDocuments()
-        return snapshot.documents.compactMap { try? $0.data(as: StoreAlert.self) }
+        // No server-side orderBy: combining it with a filter would need a composite index.
+        let snapshot = try await query.getDocuments()
+        return snapshot.documents
+            .compactMap { try? $0.data(as: StoreAlert.self) }
+            .sorted { $0.createdAt > $1.createdAt }
     }
 
     func createAlert(_ alert: StoreAlert) async throws {
@@ -128,9 +131,10 @@ class FirestoreService: ObservableObject {
     func fetchOverstockReports() async throws -> [StockReport] {
         let snapshot = try await db.collection(Constants.Firestore.stockReports)
             .whereField("status", in: ["overstock", "notMoving"])
-            .order(by: "timestamp", descending: true)
             .getDocuments()
-        return snapshot.documents.compactMap { try? $0.data(as: StockReport.self) }
+        return snapshot.documents
+            .compactMap { try? $0.data(as: StockReport.self) }
+            .sorted { $0.timestamp > $1.timestamp }
     }
 
     // MARK: - Real-Time Listener
@@ -138,10 +142,15 @@ class FirestoreService: ObservableObject {
     func observeOpenAlerts(onChange: @escaping ([StoreAlert]) -> Void) -> ListenerRegistration {
         return db.collection(Constants.Firestore.alerts)
             .whereField("state", isEqualTo: AlertState.open.rawValue)
-            .order(by: "createdAt", descending: true)
             .addSnapshotListener { snapshot, error in
+                if let error = error {
+                    print("Alert listener error: \(error.localizedDescription)")
+                    return
+                }
                 guard let documents = snapshot?.documents else { return }
-                let alerts = documents.compactMap { try? $0.data(as: StoreAlert.self) }
+                let alerts = documents
+                    .compactMap { try? $0.data(as: StoreAlert.self) }
+                    .sorted { $0.createdAt > $1.createdAt }
                 onChange(alerts)
             }
     }
