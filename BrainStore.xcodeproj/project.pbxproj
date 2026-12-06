@@ -58,6 +58,7 @@
 		AA8ECC41B578401BAA230CCB /* RoleSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22A6B595D1882885560AEFF3 /* RoleSelectionView.swift */; };
 		B26F103FD53D160435BDD6C5 /* BrainStoreApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2652F7AA98FBFBC9814FCF /* BrainStoreApp.swift */; };
 		B35F52CFEAB7DF5FBCC8C4F4 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48E511C33497A9B21ABDE0E0 /* ContentView.swift */; };
+		B9AE6EF6C50CF3F1A8E388F6 /* EmailFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67F3FBD68895E02CD088BCBA /* EmailFormatter.swift */; };
 		BA9DAE52A5407A547358BE04 /* OrderAssistantViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E645B6033749EA769D5C40 /* OrderAssistantViewModel.swift */; };
 		C098F377C4FBDEE9E726AFAD /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4158E3331E7653E808F50304 /* DashboardViewModel.swift */; };
 		C6D32498749F480A7B2E79DE /* ShoppingListStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCCF3F9D8BD5DA080C6EB8B /* ShoppingListStore.swift */; };
@@ -111,6 +112,7 @@
 		638BF8B64E187DAC2B878EF9 /* ShoppingRouteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingRouteView.swift; sourceTree = "<group>"; };
 		653EA572710AA95C8D44AB2D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		66FC1A40E2DC33FD50490048 /* StoreMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreMapView.swift; sourceTree = "<group>"; };
+		67F3FBD68895E02CD088BCBA /* EmailFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailFormatter.swift; sourceTree = "<group>"; };
 		7ADDE51373F95AE9FD744BBA /* StoreMapStaffView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreMapStaffView.swift; sourceTree = "<group>"; };
 		7B2652F7AA98FBFBC9814FCF /* BrainStoreApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrainStoreApp.swift; sourceTree = "<group>"; };
 		80524F6946068A9CBD86898F /* GeminiService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiService.swift; sourceTree = "<group>"; };
@@ -372,6 +374,7 @@
 			isa = PBXGroup;
 			children = (
 				98C89A8FACA0D0BCC8201A84 /* Constants.swift */,
+				67F3FBD68895E02CD088BCBA /* EmailFormatter.swift */,
 				2205174F8C6F3FB0FE3CC489 /* SeedLoader.swift */,
 			);
 			path = Utilities;
@@ -489,6 +492,7 @@
 				C098F377C4FBDEE9E726AFAD /* DashboardViewModel.swift in Sources */,
 				8E4DD454C9BBD407519CE31A /* DemandTrendsCard.swift in Sources */,
 				162D073E4A5FFD8E7E3D88BB /* EmailDraftView.swift in Sources */,
+				B9AE6EF6C50CF3F1A8E388F6 /* EmailFormatter.swift in Sources */,
 				6D43E41DB4D09111A1E28BEF /* FirestoreService.swift in Sources */,
 				94DE0CFD42535B0AFAA86F44 /* GeminiService.swift in Sources */,
 				26491199282CC07EC8D48E09 /* InventoryCharts.swift in Sources */,

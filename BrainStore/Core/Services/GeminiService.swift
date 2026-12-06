@@ -165,11 +165,18 @@ class GeminiService: ObservableObject {
         - Keep it short and practical. Plain text only: short paragraphs or lines starting with "- ". No markdown, no asterisks, no headings.
         - Include an "order" object ONLY when the owner asks what or how much to order, or asks for a supplier email. Otherwise set "order" to null.
         - In "order", write product names exactly as they appear above. List items at or below their reorder level first, then weather-driven extras. Aim for about 2 to 3 weeks of stock.
-        - The email draft is addressed to the supplier and signed by the store. Use \\n for line breaks inside the JSON string.
+        - When you include an "order", write the email like a real business email in "emailBody", in plain text:
+          1. First line: "Hello \(Constants.Store.supplierName),"
+          2. One or two friendly sentences saying the store would like to place an order. Mention anything time-sensitive, such as the weather.
+          3. A line containing only {{ORDER_LIST}} (the app replaces it with the numbered items and quantities, so do not list the items yourself).
+          4. One sentence asking them to confirm availability and the expected delivery date.
+          5. A closing line "Thank you," followed on the next line by "\(Constants.Store.name)".
+          Never use markdown, asterisks, hash signs, dashes as dividers, tables, or "To:" and "Subject:" lines inside emailBody. Use \\n for line breaks inside the JSON string.
+        - "emailSubject" is a short plain-text subject line.
 
         Reply with JSON only, in exactly one of these shapes:
         {"reply": "your answer", "order": null}
-        {"reply": "your answer", "order": {"items": [{"productName": "name", "quantity": 20, "reasoning": "why"}], "emailDraft": "full email text", "summary": "one sentence"}}
+        {"reply": "your answer", "order": {"items": [{"productName": "name", "quantity": 20, "reasoning": "why"}], "emailSubject": "subject line", "emailBody": "Hello ...", "summary": "one sentence"}}
 
         OWNER'S QUESTION: \(question)
         """
@@ -208,26 +215,19 @@ class GeminiService: ObservableObject {
                     reasoning: item.reasoning ?? ""
                 )
             }
+            let email = EmailFormatter.compose(
+                body: jsonOrder.emailBody ?? jsonOrder.emailDraft,
+                subject: jsonOrder.emailSubject,
+                items: items
+            )
             order = OrderRecommendation(
                 items: items,
-                emailDraft: jsonOrder.emailDraft ?? defaultEmail(for: items),
-                reasoning: jsonOrder.summary ?? ""
+                emailDraft: email.body,
+                reasoning: jsonOrder.summary ?? "",
+                emailSubject: email.subject
             )
         }
         return OwnerChatReply(text: json.reply, order: order)
-    }
-
-    private func defaultEmail(for items: [OrderItem]) -> String {
-        """
-        Dear \(Constants.Store.supplierName),
-
-        Please process the following order:
-
-        \(items.map { "- \($0.productName): \($0.quantity) units" }.joined(separator: "\n"))
-
-        Thank you,
-        \(Constants.Store.name)
-        """
     }
 
     // MARK: - Intelligent Thresholds (F6 from notes)
@@ -401,7 +401,9 @@ private struct OwnerChatJSON: Decodable {
 
 private struct OwnerOrderJSON: Decodable {
     let items: [OwnerOrderItemJSON]
-    let emailDraft: String?
+    let emailBody: String?
+    let emailDraft: String?      // older field name, still accepted
+    let emailSubject: String?
     let summary: String?
 }
 

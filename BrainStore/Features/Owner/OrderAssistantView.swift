@@ -52,7 +52,7 @@ struct OrderAssistantView: View {
             }
             .sheet(isPresented: $showingEmailDraft) {
                 if let recommendation = viewModel.currentRecommendation {
-                    EmailDraftView(emailDraft: recommendation.emailDraft)
+                    EmailDraftView(subject: recommendation.emailSubject, body: recommendation.emailDraft)
                 }
             }
         }

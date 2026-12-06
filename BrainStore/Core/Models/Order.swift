@@ -32,4 +32,5 @@ struct OrderRecommendation {
     var items: [OrderItem]
     var emailDraft: String
     var reasoning: String
+    var emailSubject: String = ""
 }
